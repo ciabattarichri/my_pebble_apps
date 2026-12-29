@@ -6,6 +6,8 @@ A fast, minimal remote for the lights, smart plugs and thermostats you already h
 
 <img src="store/screenshots/emery_1_list.png" width="200" alt="Device list"> <img src="store/screenshots/emery_3_thermostat.png" width="200" alt="Thermostat"> <img src="store/screenshots/emery_4_actions.png" width="200" alt="Device actions">
 
+[Get it on the Pebble Appstore](https://apps.repebble.com/c928514eeea042e1993abc04)
+
 ## Requirements
 
 Simple Home does not talk to Google by itself. It needs:
@@ -20,6 +22,7 @@ Sign-in and device control are handled by the plugin. Thanks to Core Devices for
 ## Features
 
 - One click on SELECT turns a light or plug on or off.
+- Dimmable lights: long-press SELECT, then *Brightness*, to change it in 5% steps.
 - Thermostats: change the target temperature in 0.5° steps.
 - Your own rooms and folders, or imported from Google Home, in the order you want.
 - "All on / All off" for a whole room.

@@ -43,7 +43,7 @@ function prop(inst, key) {
   if (!p) return undefined;
   if (p.boolean) return p.boolean.value;
   if (p.numericValue) return p.numericValue.value;
-  return p.shortText ? p.shortText.text : undefined;
+  return p.shortText ? p.shortText.text : p.longText ? p.longText.text : undefined;
 }
 
 function send(msg) { queue.push(msg); pump(); }
@@ -71,7 +71,8 @@ function rowFields(i) {
   var sub = d.kind === KIND_RESTORE ? '' : d.kind === KIND_ALL ? d.sub : d.room + ' · ' + (d.kind === KIND_THERMO
     ? (d.mode ? d.mode.charAt(0).toUpperCase() + d.mode.slice(1) : 'Thermostat')
     : (d.on ? 'On' : 'Off'));
-  return [i, d.sec, d.kind, d.on ? 1 : 0, Math.round(d.setpoint * 10),
+  return [i, d.sec, d.kind, d.on ? 1 : 0,
+          Math.round((d.kind === KIND_SWITCH ? d.brightness : d.setpoint) * 10),
           clean(d.name).substring(0, 31), clean(sub).substring(0, 31)].join(FS);
 }
 function clean(t) { return String(t).replace(/[\x1e\x1f]/g, ' '); }
@@ -96,18 +97,21 @@ function allDevices() {
   var gs = groups(), list = [];
   (lastEnvelope.instances || []).forEach(function (inst) {
     var sp = prop(inst, 'setpoint'), on = prop(inst, 'on'), name = prop(inst, 'name') || '?';
+    var bright = prop(inst, 'brightness');
     if (sp === undefined && on === undefined) {
       // No state this time (Google's state call failed): keep the last one we saw.
       var k = known[name];
       if (!k) return;
-      sp = k.sp; on = k.on;
-    } else known[name] = { sp: sp, on: on };
+      sp = k.sp; on = k.on; bright = k.br;
+    } else known[name] = { sp: sp, on: on, br: bright };
     list.push({
       name: name,
       room: prop(inst, 'room') || '',
       kind: sp !== undefined ? KIND_THERMO : KIND_SWITCH,
       on: !!on,
       setpoint: sp || 0,
+      // %, or -1 if the light can't be dimmed
+      brightness: /\bbrightness\b/.test(prop(inst, 'capabilities') || '') ? bright || 0 : -1,
       mode: prop(inst, 'thermostat_mode'),
       group: gs.indexOf(assign[name]) !== -1 ? assign[name] : OTHER,
       hidden: hide.indexOf(name) !== -1,
@@ -116,6 +120,7 @@ function allDevices() {
     if (pend && Date.now() < pend.until) {
       if (pend.on !== undefined) d.on = pend.on;
       if (pend.setpoint !== undefined) d.setpoint = pend.setpoint;
+      if (pend.brightness !== undefined) d.brightness = pend.brightness;
     } else delete pending[name];
   });
   var secOrder = gs.concat([OTHER]);
@@ -211,6 +216,10 @@ function demo() {
     var p = { name: { shortText: { text: name } }, room: { shortText: { text: room } } };
     if (sp !== undefined) { p.setpoint = { numericValue: { value: sp } }; p.thermostat_mode = { shortText: { text: mode } }; }
     else p.on = { boolean: { value: on } };
+    if (/light|lamp/i.test(name)) {
+      p.capabilities = { longText: { text: 'on_off, brightness' } };
+      p.brightness = { numericValue: { value: 60 } };
+    }
     return { instanceId: name, properties: p };
   }
   homes = ['Home', 'Office'];
@@ -239,7 +248,7 @@ Pebble.addEventListener('ready', function () {
   });
   Pebble.subscribeToSource({
     category: 'home', item: 'device', plugin: GOOGLE_HOME,
-    properties: ['name', 'room', 'on', 'setpoint', 'thermostat_mode'],
+    properties: ['name', 'room', 'on', 'setpoint', 'thermostat_mode', 'capabilities', 'brightness'],
     onData: function (env) {
       lastEnvelope = env;
       build();
@@ -250,7 +259,8 @@ Pebble.addEventListener('ready', function () {
   });
 });
 
-// CMD: 1 toggle, 2 setpoint, 3 hide, 4 restore hidden, 5 move up, 6 move down, 7 assign home (ARG)
+// CMD: 1 toggle, 2 setpoint, 3 hide, 4 restore hidden, 5 move up, 6 move down, 7 assign home (ARG),
+// 8 all on/off, 9 brightness
 Pebble.addEventListener('appmessage', function (e) {
   var p = e.payload, i = p.INDEX, d = devices[i];
   if (!d) return;
@@ -264,6 +274,12 @@ Pebble.addEventListener('appmessage', function (e) {
       pending[d.name] = { setpoint: p.SETPOINT / 10, until: Date.now() + PENDING_MS };
       build();
       invoke('set_thermostat', { name: d.name, temperature_c: p.SETPOINT / 10 });
+      break;
+    case 9: // setting the brightness also turns the light on
+      var pct = Math.round(p.SETPOINT / 10);
+      pending[d.name] = { on: true, brightness: pct, until: Date.now() + PENDING_MS };
+      build();
+      invoke('set_brightness', { name: d.name, brightness_pct: pct });
       break;
     case 8: // All on / All off: every switch of the section, one after the other
       var turnOn = !d.on;

@@ -1,6 +1,6 @@
 // Simple Home — watch side. Devices grouped in sections (one per home).
 // SELECT: toggle a switch/light, or open the thermostat screen (UP/DOWN ±0.5°, SELECT to apply).
-// Long SELECT: actions menu (move up/down, hide, assign to a home).
+// Long SELECT: actions menu (brightness of dimmable lights, move up/down, hide, assign to a home).
 // Fonts follow the watch "Text Size" setting.
 #include <pebble.h>
 #include "touch_input.h"
@@ -23,7 +23,7 @@ typedef struct {
   uint8_t kind;
   uint8_t sec;
   bool on;
-  int16_t setpoint; // tenths of °C
+  int16_t setpoint; // thermostats: tenths of °C; switches: tenths of brightness %, < 0 = not dimmable
 } Device;
 
 static struct { GFont title, sub, value; int16_t title_h, sub_h; } s_th;
@@ -84,6 +84,14 @@ static int dev_index(int sec, int row) {
 
 static void fmt_temp(int16_t t, char *buf, size_t len) {
   snprintf(buf, len, "%d.%d°", t / 10, (t < 0 ? -t : t) % 10);
+}
+
+static bool dimmable(const Device *d) { return d->kind == KIND_SWITCH && d->setpoint >= 0; }
+
+// Text of a level: "21.5°" for a thermostat, "40%" for a light.
+static void fmt_level(const Device *d, int16_t v, char *buf, size_t len) {
+  if (d->kind == KIND_THERMO) fmt_temp(v, buf, len);
+  else snprintf(buf, len, "%d%%", v / 10);
 }
 
 static void send_cmd(int cmd, int index, int setpoint, int arg) {
@@ -263,7 +271,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   }
 }
 
-// ---------- thermostat window ----------
+// ---------- level window: thermostat temperature or light brightness ----------
 static void t_draw(Layer *layer, GContext *ctx) {
   GRect b = layer_get_bounds(layer);
   Device *d = &s_dev[s_sel];
@@ -273,12 +281,13 @@ static void t_draw(Layer *layer, GContext *ctx) {
   graphics_context_set_text_color(ctx, GColorWhite);
   graphics_draw_text(ctx, d->name, s_th.title, GRect(12, cy - 70, b.size.w - 24, s_th.title_h + 6),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
-  fmt_temp(s_target, buf, sizeof(buf));
+  fmt_level(d, s_target, buf, sizeof(buf));
   graphics_draw_text(ctx, buf, F(FONT_KEY_BITHAM_42_BOLD), GRect(0, cy - 30, b.size.w, 50),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
   char was[24];
-  fmt_temp(d->setpoint, buf, sizeof(buf));
-  snprintf(was, sizeof(was), s_target == d->setpoint ? "current" : "was %s", buf);
+  fmt_level(d, d->setpoint, buf, sizeof(buf));
+  if (d->kind == KIND_SWITCH && !d->on) snprintf(was, sizeof(was), "now off");
+  else snprintf(was, sizeof(was), s_target == d->setpoint ? "current" : "was %s", buf);
   graphics_draw_text(ctx, was, F(FONT_KEY_GOTHIC_18), GRect(0, cy + 22, b.size.w, 24),
                      GTextOverflowModeFill, GTextAlignmentCenter, NULL);
 
@@ -296,10 +305,21 @@ static void t_draw(Layer *layer, GContext *ctx) {
   gpath_destroy(pd);
   graphics_fill_circle(ctx, GPoint(x, cy), 4);
 }
-static void t_up(ClickRecognizerRef r, void *c)   { if (s_target < 320) { s_target += 5; layer_mark_dirty(s_t_layer); } }
-static void t_down(ClickRecognizerRef r, void *c) { if (s_target > 50)  { s_target -= 5; layer_mark_dirty(s_t_layer); } }
+// Thermostat: 5-32° in 0.5° steps. Brightness: 5-100% in steps of 5%, on multiples of 5.
+static void t_change(int dir) {
+  if (s_dev[s_sel].kind == KIND_THERMO) {
+    if (dir > 0 ? s_target >= 320 : s_target <= 50) return;
+    s_target += dir * 5;
+  } else {
+    int t = dir > 0 ? (s_target / 50 + 1) * 50 : ((s_target + 49) / 50 - 1) * 50;
+    s_target = t > 1000 ? 1000 : t < 50 ? 50 : t;
+  }
+  layer_mark_dirty(s_t_layer);
+}
+static void t_up(ClickRecognizerRef r, void *c)   { t_change(1); }
+static void t_down(ClickRecognizerRef r, void *c) { t_change(-1); }
 static void t_select(ClickRecognizerRef r, void *c) {
-  send_cmd(2, s_sel, s_target, 0);
+  send_cmd(s_dev[s_sel].kind == KIND_THERMO ? 2 : 9, s_sel, s_target, 0);
   vibes_short_pulse();
   window_stack_pop(true);
 }
@@ -318,17 +338,24 @@ static void t_load(Window *w) {
 static void t_unload(Window *w) { layer_destroy(s_t_layer); }
 
 // ---------- actions window ----------
-// Rows: 0 up, 1 down, 2 hide, then one per home, then "no home" (only if there are homes).
-static uint16_t a_rows(MenuLayer *m, uint16_t s, void *c) { return 3 + (s_nhomes ? s_nhomes + 1 : 0); }
+// Rows: brightness (dimmable lights only), then 0 up, 1 down, 2 hide, then one per home, then "no home" (only if there are homes).
+static int a_first(void) { return dimmable(&s_dev[s_sel]) ? 1 : 0; }
+static uint16_t a_rows(MenuLayer *m, uint16_t s, void *c) { return a_first() + 3 + (s_nhomes ? s_nhomes + 1 : 0); }
 static int16_t a_height(MenuLayer *m, MenuIndex *idx, void *c) { return cell_height(false); }
 static void a_draw(GContext *ctx, const Layer *cell, MenuIndex *idx, void *c) {
   static const char *fixed[] = { "Move up", "Move down", "Hide" };
-  int r = idx->row;
-  const char *title = r < 3 ? fixed[r] : r - 3 < s_nhomes ? s_home_labels[r - 3] : "→ No room";
+  int r = idx->row - a_first();
+  const char *title = r < 0 ? "Brightness" : r < 3 ? fixed[r] : r - 3 < s_nhomes ? s_home_labels[r - 3] : "→ No room";
   draw_cell(ctx, cell, title, NULL, NULL, -1);
 }
 static void a_select(MenuLayer *m, MenuIndex *idx, void *c) {
-  int r = idx->row;
+  int r = idx->row - a_first();
+  if (r < 0) {
+    s_target = s_dev[s_sel].setpoint < 50 ? 50 : s_dev[s_sel].setpoint;
+    window_stack_pop(false);
+    window_stack_push(s_thermo, true);
+    return;
+  }
   if (r < 2) send_cmd(5 + r, s_sel, 0, 0);
   else if (r == 2) send_cmd(3, s_sel, 0, 0);
   else send_cmd(7, s_sel, 0, r - 3 < s_nhomes ? r - 3 : -1);

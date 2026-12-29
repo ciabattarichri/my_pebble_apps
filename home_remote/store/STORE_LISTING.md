@@ -25,6 +25,7 @@ and device control are handled by the Pebble app itself.
 FEATURES
 - All your switchable devices in one list, with live on/off state
 - One click on SELECT turns a light or plug on or off
+- Dimmable lights: long-press SELECT to set the brightness
 - Thermostats: see the target temperature and change it in 0.5° steps
 - Your own rooms and folders, or import them from Google Home, with your own order
 - "All on / All off" for a whole room or folder in one click: choose which devices it switches, and where the row sits
@@ -39,7 +40,7 @@ HOW IT WORKS
 - SELECT on a light or plug: toggle it
 - SELECT on a thermostat: UP/DOWN to change the temperature, SELECT to apply
 - SELECT on "All on / All off": every light and plug of that room or folder
-- Long-press SELECT: Move up, Move down, Hide, or move the device to another room
+- Long-press SELECT: Brightness (dimmable lights), Move up, Move down, Hide, or move the device to another room
 - Gear icon in the Pebble app: manage all devices from your phone
 
 REQUIREMENTS
