@@ -1,0 +1,25 @@
+SIMPLE HOME - CHANGELOG
+
+
+1.1
+- NEW ROOMS & FOLDERS: create your own rooms or folders in the settings page and file your devices under them. "Import rooms from Google Home" builds them for you from your Google Home rooms.
+- NEW "ALL ON / ALL OFF": every room or folder with two or more lights or plugs gets a row at the top that turns them all on or off at once. In the settings page you can put it at the top or the bottom of the room, or turn it off. In each device's settings you choose whether it is included.
+- Clearer settings page: rooms, the "All on / All off" row and each device have their own section; tap a device to choose its room, visibility, "All" and order. Long-press a device on the watch to move it to another room.
+- "All on / All off" rows now show the room name (e.g. "All off Desk").
+- Faster: the list appears straight away when you open the app (last known state, then refreshed), and arrives in a few messages instead of one per device.
+- Fixed: the list no longer disappears and reappears, or jumps back to the top, when Google Home refreshes.
+- Touch scrolling on Pebble Time 2 and Round 2: drag the list with your finger. Devices are still switched only with the SELECT button, so a touch never turns anything on or off.
+
+1.0.1
+- Turning a device on or off no longer refreshes the list or jumps back to the top.
+- The new state stays on screen while Google Home catches up, with no flicker.
+- The settings page is now fully in English.
+
+1.0
+- First release.
+- Control Google Home lights, plugs and switches from your wrist: one click to turn them on or off.
+- Thermostats: change the target temperature in 0.5° steps.
+- Devices grouped by home, with your own order. Hide the ones you don't use.
+- New settings page in the Pebble app: assign homes, reorder and show/hide devices.
+- Follows the watch Text Size setting. Supports round watches.
+- Requires the Google Home plugin for the Pebble app (plugins preview).

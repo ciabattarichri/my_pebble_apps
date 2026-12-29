@@ -1,0 +1,70 @@
+BILLABLE HOURS - conta le ore da fatturare, progetto per progetto, direttamente dal polso.
+
+Pensata per freelance e consulenti pagati a ore, con una tariffa diversa per ogni cliente. Selezioni un progetto e parte il suo timer; ne selezioni un altro e il primo si ferma da solo. A fine mese hai un report pronto con le ore di ogni giorno, i totali per progetto e l'importo da fatturare.
+
+
+COSA FA
+
+- CAMBIO PROGETTO CON UN PULSANTE: avviare un progetto ferma e salva quello precedente.
+- CONFERMA PRIMA DI AVVIARE O CAMBIARE TIMER, così non parte mai per sbaglio (disattivabile).
+- IL TIMER CONTINUA A CONTARE AD APP CHIUSA. Nel launcher vedi il progetto in corso e il tempo trascorso.
+- LE ORE DI OGGI di ogni progetto, direttamente nella lista.
+- SCHERMATA RIEPILOGO: ore e importo di oggi e del mese, e lo stato della sincronizzazione.
+- CORREZIONI DALL'OROLOGIO: "Fermato alle...", "Avviato alle...", modifica inizio e fine, elimina, e crea a mano una sessione passata.
+- STORICO COMPLETO SUL TELEFONO: modifica, aggiungi o elimina qualsiasi sessione, mese per mese.
+- REPORT MENSILE: ore giorno per giorno per ogni progetto, totale ore, tariffe orarie, importi e totale da fatturare.
+- IL TUO PERIODO DI FATTURAZIONE: scegli il giorno del mese in cui le ore ripartono da zero (per esempio dal 15 al 14).
+- ESPORTAZIONE in Excel (CSV), testo, appunti o email.
+- BACKUP AUTOMATICO SU UN TUO FOGLIO GOOGLE, con un foglio di report per ogni mese e un riepilogo mensile. In più file di backup da salvare e importare.
+- FUNZIONA OFFLINE: l'orologio si sincronizza appena il telefono è di nuovo raggiungibile.
+- ITALIANO E INGLESE, simbolo di valuta personalizzabile, segue la Dimensione testo dell'orologio.
+- TOUCHSCREEN (Pebble Time 2, Pebble Round 2): trascina per scorrere la lista dei progetti. Tutte le azioni si fanno coi pulsanti, così un tocco involontario non avvia mai niente.
+- Pebble Time, Time Steel, Time Round, Pebble 2, Pebble 2 Duo, Pebble Time 2, Pebble Round 2.
+
+
+PER INIZIARE
+
+1. CONFIGURA I PROGETTI. Nell'app Pebble sul telefono apri le impostazioni di Billable Hours. Nella scheda Progetti aggiungi i progetti con la loro tariffa oraria (fino a 12 progetti attivi, nomi fino a 23 caratteri) e premi Salva.
+
+2. CONFIGURA IL BACKUP (consigliatissimo, 5 minuti, una volta sola). In Opzioni > Backup segui la guida "Come configurarlo": crea un Foglio Google da computer, incolla lo script (lo copi dall'app), pubblicalo come app web, poi incolla nell'app il suo URL e la tua parola segreta. Da quel momento ogni modifica viene copiata nel foglio.
+
+
+COME SI USA SULL'OROLOGIO
+
+- AVVIARE O CAMBIARE: seleziona un progetto e premi SELECT, poi conferma con SELECT (GIÙ o INDIETRO annullano). Se un altro progetto era in corso viene fermato e salvato.
+- TIMER IN CORSO: la card in alto mostra il progetto, il tempo trascorso e il totale di oggi. Premi SELECT sulla card per: Ferma ora, Fermato alle..., Modifica inizio, Annulla timer.
+- PRESSIONE LUNGA SU UN PROGETTO:
+  Avvia ora.
+  Avviato alle... - hai iniziato prima di premere: se hai dimenticato di cambiare progetto, la sessione precedente viene accorciata da sola.
+  Crea... - aggiungi una sessione a mano: scegli inizio, fine, conferma. Le sessioni sovrapposte ad altre vengono rifiutate, così il tempo non viene mai contato due volte.
+- ALTRO > RIEPILOGO: oggi e questo mese (o il periodo di fatturazione), ore e importo, e lo stato del telefono (Sincronizzato / Offline).
+- ALTRO > SESSIONI RECENTI: modifica inizio, modifica fine o elimina le sessioni recenti.
+- IL SELETTORE DELL'ORA indica se l'orario è Oggi o Ieri: "Fermato alle 18:00" la mattina dopo vuol dire ieri alle 18:00. Se un orario non è possibile (nel futuro o sovrapposto a un'altra sessione) l'app lo sposta all'orario valido più vicino e te lo segnala ("Corretto a...").
+
+
+SUL TELEFONO (impostazioni di Billable Hours nell'app Pebble)
+
+- PROGETTI: nome, tariffa oraria, ordine, archivia.
+- SESSIONI: tutte le sessioni del mese; cambia progetto, data e orari, elimina o aggiungi.
+- REPORT: scegli il mese e vedi le ore di ogni giorno per progetto, totale ore, tariffe, importi e totale generale. Condividilo in Excel (CSV) o testo, copialo o invialo per email.
+- OPZIONI: lingua (Automatica, English, Italiano), simbolo di valuta, giorno di inizio del periodo di fatturazione, formato CSV (Europa o USA/UK), conferma prima di avviare un timer, backup.
+
+
+IL FOGLIO GOOGLE
+
+Oltre ai dati grezzi, il foglio contiene (in inglese):
+- SUMMARY: una riga per mese con ore e importo per progetto, totale ore e totale da fatturare.
+- REPORT AAAA-MM: un foglio per mese (o per periodo di fatturazione) con tutti i giorni per progetto, totali, tariffe, importi e l'elenco delle sessioni.
+Le tariffe dei mesi chiusi restano bloccate, così gli importi già fatturati non cambiano. Aggiungi pure fogli tuoi per formule o tabelle pivot: l'app non li tocca.
+
+
+IMPORTANTE - I TUOI DATI AL SICURO
+
+- Rimuovere l'app dall'app Pebble CANCELLA TUTTI I SUOI DATI, sul telefono e sull'orologio. Configura il backup su Foglio Google, oppure salva regolarmente un file di backup.
+- PER AGGIORNARE L'APP installa la nuova versione sopra la vecchia, SENZA RIMUOVERLA PRIMA.
+- Dopo una reinstallazione apri le impostazioni e reinserisci URL e parola segreta del Foglio Google (oppure importa un file di backup): torna tutto, compreso il timer in corso.
+
+
+PRIVACY
+
+I tuoi dati restano sul telefono e, se configuri il backup, nel tuo Foglio Google. L'accesso a internet serve solo per raggiungere il tuo foglio (script.google.com). Niente viene inviato altrove.

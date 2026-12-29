@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Billable Hours</title>
+<style>
+:root {
+  --bg: #f2f2f4; --card: #fff; --text: #1c1c1e; --muted: #6e6e73; --line: #e2e2e6;
+  --accent: #ff4700; --accent-text: #fff; --ok: #1f9d55; --danger: #d92d20; --weekend: #f6f3ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #333336;
+          --weekend: #242220; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--accent); color: var(--accent-text); }
+header h1 { margin: 0; padding: 14px 16px 8px; font-size: 20px; }
+nav { display: flex; }
+nav button { flex: 1; background: none; border: 0; color: inherit; opacity: .75; padding: 10px 0 12px;
+  font: inherit; font-size: 15px; font-weight: 600; border-bottom: 3px solid transparent; }
+nav button.on { opacity: 1; border-bottom-color: #fff; }
+main { padding: 12px 12px 96px; max-width: 760px; margin: 0 auto; }
+.card { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 14px; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+  margin: 18px 4px 6px; }
+input, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px; min-width: 0; }
+button { font: inherit; cursor: pointer; }
+.btn { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 10px;
+  padding: 10px 14px; font-weight: 600; }
+.btn.ghost { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+.btn.small { padding: 6px 10px; font-size: 14px; }
+.icon { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px;
+  width: 38px; height: 38px; flex: none; }
+.icon.danger { color: var(--danger); }
+.row { display: flex; gap: 8px; align-items: center; }
+.grow { flex: 1; }
+.proj .row + .row { margin-top: 8px; }
+.proj .rate { width: 110px; }
+.archived { opacity: .6; }
+.monthbar { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+.monthbar strong { font-size: 18px; }
+.day { margin-bottom: 10px; }
+.dayhead { display: flex; justify-content: space-between; padding: 6px 4px; font-weight: 600; }
+.sess { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px 0;
+  border-top: 1px solid var(--line); }
+.sess:first-of-type { border-top: 0; }
+.sess .times { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.sess .times input[type=date] { flex: 1; }
+.sess .times input[type=time] { width: 112px; }
+.sess select { width: 100%; }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px;
+  background: var(--ok); color: #fff; }
+.changed { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+tr.we td { background: var(--weekend); }
+tr.zero td { color: var(--muted); }
+tfoot td { font-weight: 700; }
+.totals { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.totals .r { text-align: right; }
+.totals .grand { font-size: 18px; font-weight: 700; border-top: 1px solid var(--line); padding-top: 6px; }
+.exports { display: flex; flex-wrap: wrap; gap: 8px; }
+textarea { width: 100%; height: 160px; font: 12px/1.3 ui-monospace, Menlo, monospace; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 8px; z-index: 5; }
+footer .btn { flex: 1; }
+.toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: block; font-weight: 600; margin-bottom: 6px; }
+.field select, .field input { width: 100%; }
+.status { font-size: 14px; padding: 8px 10px; border-radius: 8px; background: var(--bg); margin: 10px 0; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--danger); }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--accent); margin-top: 10px; }
+details ol { padding-left: 20px; font-size: 14px; }
+details li { margin-bottom: 6px; }
+.hidden { display: none !important; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #333; color: #fff;
+  padding: 8px 14px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; z-index: 9; }
+.toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Billable Hours</h1>
+  <nav>
+    <button data-tab="projects" data-t="tabProjects" class="on"></button>
+    <button data-tab="sessions" data-t="tabSessions"></button>
+    <button data-tab="report" data-t="tabReport"></button>
+    <button data-tab="settings" data-t="tabSettings"></button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-projects">
+    <p class="muted" data-t="projHelp"></p>
+    <div id="projList"></div>
+    <button class="btn ghost" id="addProj" data-t="addProject"></button>
+  </section>
+
+  <section id="tab-sessions" class="hidden">
+    <div class="monthbar"><button class="icon" data-month="-1">&#8249;</button>
+      <strong class="monthLabel"></strong><button class="icon" data-month="1">&#8250;</button></div>
+    <button class="btn ghost" id="addSess" style="margin-bottom:12px" data-t="addSession"></button>
+    <div id="sessList"></div>
+  </section>
+
+  <section id="tab-report" class="hidden">
+    <div class="monthbar"><button class="icon" data-month="-1">&#8249;</button>
+      <strong class="monthLabel"></strong><button class="icon" data-month="1">&#8250;</button></div>
+    <div class="card">
+      <label class="toggle"><input type="checkbox" id="optActive" checked> <span data-t="includeRunning"></span></label>
+      <label class="toggle"><input type="checkbox" id="optHM"> <span data-t="showHM"></span></label>
+      <label class="toggle"><input type="checkbox" id="optAllDays" checked> <span data-t="showEmptyDays"></span></label>
+    </div>
+    <div class="card" id="reportTotals"></div>
+    <div class="card tablewrap"><table id="reportTable"></table></div>
+    <h2 data-t="export"></h2>
+    <div class="card">
+      <div class="exports">
+        <button class="btn" id="expShareCsv" data-t="shareCsv"></button>
+        <button class="btn ghost" id="expShareTxt" data-t="shareTxt"></button>
+        <button class="btn ghost" id="expDlCsv" data-t="downloadCsv"></button>
+        <button class="btn ghost" id="expCopy" data-t="copyText"></button>
+        <button class="btn ghost" id="expMail" data-t="email"></button>
+      </div>
+      <p class="muted" id="exportHelp"></p>
+      <textarea id="expText" readonly></textarea>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <label class="field"><span data-t="setLang"></span>
+        <select id="setLang">
+          <option value="auto" data-t="langAuto"></option>
+          <option value="en">English</option>
+          <option value="it">Italiano</option>
+        </select>
+      </label>
+      <label class="field"><span data-t="setCurrency"></span>
+        <input id="setCurrency" maxlength="4">
+      </label>
+      <label class="field"><span data-t="setPeriod"></span>
+        <select id="setPeriod"></select>
+      </label>
+      <p class="muted" data-t="setPeriodHelp" style="margin:-6px 0 14px"></p>
+      <label class="toggle" style="margin-bottom:14px"><input type="checkbox" id="setConfirm"> <span data-t="setConfirm"></span></label>
+      <label class="field" style="margin-bottom:0"><span data-t="setCsv"></span>
+        <select id="setCsv">
+          <option value="auto" data-t="csvAuto"></option>
+          <option value="eu" data-t="csvEu"></option>
+          <option value="us" data-t="csvUs"></option>
+        </select>
+      </label>
+    </div>
+    <h2 data-t="backupTitle"></h2>
+    <div class="card">
+      <p class="muted" data-t="backupWhy"></p>
+      <strong data-t="gsTitle"></strong>
+      <label class="field" style="margin-top:8px"><span data-t="gsUrl"></span>
+        <input id="bkUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+      </label>
+      <label class="field"><span data-t="gsToken"></span>
+        <input id="bkToken" autocomplete="off">
+      </label>
+      <div class="status" id="bkStatus"></div>
+      <div class="btnrow">
+        <button class="btn ghost small" id="bkRestore" data-t="gsRestore"></button>
+      </div>
+      <details>
+        <summary data-t="gsHowTo"></summary>
+        <ol>
+          <li data-t="gsStep1"></li>
+          <li data-t="gsStep2"></li>
+          <li data-t="gsStep3"></li>
+          <li data-t="gsStep4"></li>
+          <li data-t="gsStep5"></li>
+        </ol>
+        <button class="btn ghost small" id="bkCopyScript" data-t="gsCopyScript"></button>
+        <textarea id="bkScript" readonly style="margin-top:8px"></textarea>
+      </details>
+    </div>
+    <div class="card">
+      <strong data-t="fileTitle"></strong>
+      <p class="muted" data-t="fileHelp"></p>
+      <div class="btnrow">
+        <button class="btn small" id="fileExport" data-t="fileExport"></button>
+        <button class="btn ghost small" id="fileCopy" data-t="fileCopy"></button>
+      </div>
+      <div class="btnrow" style="margin-top:14px">
+        <label class="btn ghost small" style="display:inline-block"><span data-t="fileImport"></span>
+          <input type="file" id="fileInput" accept=".json,application/json,text/plain" style="display:none">
+        </label>
+      </div>
+      <textarea id="filePaste" style="height:80px;margin-top:8px"></textarea>
+      <div class="status" id="fileStatus" style="display:none"></div>
+    </div>
+    <p class="muted" data-t="dataNote"></p>
+  </section>
+</main>
+
+<footer>
+  <button class="btn ghost" id="cancel" data-t="cancel"></button>
+  <button class="btn" id="save" data-t="save"></button>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+var STATE = /*__STATE__*/null;
+</script>
+<script>
+(function () {
+  'use strict';
+  var MAX_ACTIVE = 12;
+
+  // ---------------------------------------------------------------- i18n
+  var I18N = {
+    en: {
+      tabProjects: 'Projects', tabSessions: 'Sessions', tabReport: 'Report', tabSettings: 'Settings',
+      projHelp: 'Name (up to 23 characters on the watch) and hourly rate. Archived projects are hidden on the watch but stay in reports.',
+      addProject: '+ Add project', addSession: '+ Add session manually',
+      includeRunning: 'Include the running timer', showHM: 'Show hours as h:mm (instead of decimals)',
+      showEmptyDays: 'Show days without hours', export: 'Export',
+      shareCsv: 'Share Excel (CSV)', shareTxt: 'Share TXT', downloadCsv: 'Download CSV', copyText: 'Copy text', email: 'Email',
+      exportHelp: 'The CSV uses "{sep}" as separator and "{dec}" as decimal mark. If no button works on your phone, copy the text below.',
+      cancel: 'Cancel', save: 'Save',
+      months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      projNamePh: 'Project name', perHour: '/h', archive: 'Archive', restore: 'Restore',
+      up: 'Up', down: 'Down', del: 'Delete', maxActive: 'Up to {n} active projects', tooMany: 'Too many projects',
+      needName: 'Every project needs a name', noSessionsMonth: 'No sessions this month.',
+      running: 'running', runningHint: 'since {t} · edit it from the watch',
+      deleteConfirm: 'Delete this session?', createProjectFirst: 'Create a project first',
+      sessionAdded: 'Session added: set times and project', archivedSuffix: ' (archived)',
+      noHours: 'No hours recorded in {m}.', total: 'Total', day: 'Day', hoursRow: 'Hours', amountRow: 'Amount',
+      copied: 'Copied', copyManually: 'Select and copy manually',
+      setLang: 'Language (watch and phone)', langAuto: 'Automatic', setCurrency: 'Currency symbol',
+      setConfirm: 'Ask for confirmation on the watch before starting or switching a timer',
+      setPeriod: 'Billing period starts on day', periodDay1: '1 (calendar month)',
+      setPeriodHelp: 'Hours are counted from this day of the month to the day before it in the next month: report, watch summary and Google Sheet.',
+      monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      setCsv: 'CSV format', csvAuto: 'Automatic (follows language)', csvEu: 'Excel Europe  ( ; and 1,5 )', csvUs: 'Excel US/UK  ( , and 1.5 )',
+      dataNote: 'The full history is stored by the Pebble app on this phone. Removing the app from the Pebble app deletes it: keep a backup. To update the app, install the new version over the old one, without removing it.',
+      backupTitle: 'Backup',
+      backupWhy: 'Removing the app deletes all its data, on the phone and on the watch. A backup outside the app keeps your hours safe.',
+      gsTitle: 'Automatic backup to Google Sheets',
+      gsUrl: 'Web app URL', gsToken: 'Secret word (same as TOKEN in the script)',
+      gsNotSet: 'Not set up. Follow the guide below.',
+      gsOk: 'Last backup: {t}', gsErr: 'Last attempt failed: {e}', gsPending: 'Will back up after Save.',
+      gsRestore: 'Restore from Google Sheets', gsRestoreQueued: 'Data will be restored after Save.',
+      gsHowTo: 'How to set it up (5 minutes, once)',
+      gsStep1: 'On a computer, create a new Google Sheet, then open Extensions > Apps Script.',
+      gsStep2: 'Delete the code there and paste the script below (use "Copy script" and send it to yourself).',
+      gsStep3: 'In the script, change CHANGE-ME on the TOKEN line to a secret word of your choice, then save.',
+      gsStep4: 'Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Authorize, then copy the Web app URL.',
+      gsStep5: 'Paste the URL and the secret word above and tap Save. Every change is then copied to the sheet.',
+      gsCopyScript: 'Copy script',
+      fileTitle: 'Backup file',
+      fileHelp: 'Save a file with all your data (including the Google Sheets settings), and import it after reinstalling the app. Importing adds the missing data, it never deletes anything.',
+      fileExport: 'Save backup file', fileCopy: 'Copy backup text',
+      fileImport: 'Import backup file...',
+      filePastePh: '...or paste the backup text here',
+      fileReady: 'Backup read: {p} projects, {s} sessions. Tap Save to import.',
+      fileBad: 'This is not a valid backup.',
+      csvTitle: 'Hours report', csvDate: 'Date', csvWeekday: 'Day', csvHoursSuffix: ' (h)', csvTotalH: 'Total (h)',
+      csvTotalHM: 'Total (h:mm)', csvTotalHours: 'Total hours', csvRate: 'Rate ({c}/h)', csvAmount: 'Amount ({c})',
+      csvSummary: 'Summary by project', csvProject: 'Project', csvHours: 'Hours', csvTotalUpper: 'TOTAL',
+      csvDetail: 'Session detail', csvStart: 'Start', csvEnd: 'End', csvRunning: ' (running)',
+      txtTitle: 'HOURS REPORT', txtInvoice: 'TO INVOICE', projFallback: 'Project #', fileBase: 'hours'
+    },
+    it: {
+      tabProjects: 'Progetti', tabSessions: 'Sessioni', tabReport: 'Report', tabSettings: 'Opzioni',
+      projHelp: 'Nome (max 23 caratteri sull\'orologio) e tariffa oraria. I progetti archiviati non compaiono sull\'orologio ma restano nei report.',
+      addProject: '+ Aggiungi progetto', addSession: '+ Aggiungi sessione manuale',
+      includeRunning: 'Includi il timer in corso', showHM: 'Mostra ore come h:mm (invece di decimali)',
+      showEmptyDays: 'Mostra anche i giorni senza ore', export: 'Esporta',
+      shareCsv: 'Condividi Excel (CSV)', shareTxt: 'Condividi TXT', downloadCsv: 'Scarica CSV', copyText: 'Copia testo', email: 'Email',
+      exportHelp: 'Il CSV usa "{sep}" come separatore e "{dec}" come decimale. Se nessun pulsante funziona sul tuo telefono, copia il testo qui sotto.',
+      cancel: 'Annulla', save: 'Salva',
+      months: ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
+      wd: ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'],
+      projNamePh: 'Nome progetto', perHour: '/h', archive: 'Archivia', restore: 'Ripristina',
+      up: 'Su', down: 'Giù', del: 'Elimina', maxActive: 'Massimo {n} progetti attivi', tooMany: 'Troppi progetti',
+      needName: 'Ogni progetto deve avere un nome', noSessionsMonth: 'Nessuna sessione in questo mese.',
+      running: 'in corso', runningHint: 'dalle {t} · modificabile dall\'orologio',
+      deleteConfirm: 'Eliminare questa sessione?', createProjectFirst: 'Prima crea un progetto',
+      sessionAdded: 'Sessione aggiunta: imposta orari e progetto', archivedSuffix: ' (archiviato)',
+      noHours: 'Nessuna ora registrata in {m}.', total: 'Totale', day: 'Giorno', hoursRow: 'Ore', amountRow: 'Importo',
+      copied: 'Copiato', copyManually: 'Seleziona e copia a mano',
+      setLang: 'Lingua (orologio e telefono)', langAuto: 'Automatica', setCurrency: 'Simbolo valuta',
+      setConfirm: 'Chiedi conferma sull\'orologio prima di avviare o cambiare timer',
+      setPeriod: 'Il periodo di fatturazione inizia il giorno', periodDay1: '1 (mese di calendario)',
+      setPeriodHelp: 'Le ore vengono contate da questo giorno del mese fino al giorno prima nel mese successivo: report, riepilogo sull\'orologio e Foglio Google.',
+      monthsShort: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+      setCsv: 'Formato CSV', csvAuto: 'Automatico (segue la lingua)', csvEu: 'Excel Europa  ( ; e 1,5 )', csvUs: 'Excel USA/UK  ( , e 1.5 )',
+      dataNote: 'Lo storico completo è salvato dall\'app Pebble su questo telefono. Rimuovere l\'app dall\'app Pebble lo cancella: tieni un backup. Per aggiornare l\'app installa la nuova versione sopra la vecchia, senza rimuoverla.',
+      backupTitle: 'Backup',
+      backupWhy: 'Rimuovere l\'app cancella tutti i suoi dati, sul telefono e sull\'orologio. Un backup fuori dall\'app tiene al sicuro le tue ore.',
+      gsTitle: 'Backup automatico su Google Sheets',
+      gsUrl: 'URL dell\'app web', gsToken: 'Parola segreta (la stessa di TOKEN nello script)',
+      gsNotSet: 'Non configurato. Segui la guida qui sotto.',
+      gsOk: 'Ultimo backup: {t}', gsErr: 'Ultimo tentativo fallito: {e}', gsPending: 'Il backup partirà dopo Salva.',
+      gsRestore: 'Ripristina da Google Sheets', gsRestoreQueued: 'I dati verranno ripristinati dopo Salva.',
+      gsHowTo: 'Come configurarlo (5 minuti, una volta sola)',
+      gsStep1: 'Da computer crea un nuovo Foglio Google, poi apri Estensioni > Apps Script.',
+      gsStep2: 'Cancella il codice presente e incolla lo script qui sotto (usa "Copia script" e mandatelo).',
+      gsStep3: 'Nello script cambia CHANGE-ME nella riga TOKEN con una parola segreta a tua scelta, poi salva.',
+      gsStep4: 'Esegui il deployment > Nuovo deployment > App web. Esegui come: Me. Chi ha accesso: Chiunque. Autorizza, poi copia l\'URL dell\'app web.',
+      gsStep5: 'Incolla qui sopra l\'URL e la parola segreta e premi Salva. Da quel momento ogni modifica viene copiata nel foglio.',
+      gsCopyScript: 'Copia script',
+      fileTitle: 'File di backup',
+      fileHelp: 'Salva un file con tutti i dati (comprese le impostazioni di Google Sheets) e importalo dopo aver reinstallato l\'app. L\'importazione aggiunge i dati mancanti, non cancella mai niente.',
+      fileExport: 'Salva file di backup', fileCopy: 'Copia testo del backup',
+      fileImport: 'Importa file di backup...',
+      filePastePh: '...oppure incolla qui il testo del backup',
+      fileReady: 'Backup letto: {p} progetti, {s} sessioni. Premi Salva per importarlo.',
+      fileBad: 'Questo non è un backup valido.',
+      csvTitle: 'Report ore', csvDate: 'Data', csvWeekday: 'Giorno', csvHoursSuffix: ' (ore)', csvTotalH: 'Totale (ore)',
+      csvTotalHM: 'Totale (h:mm)', csvTotalHours: 'Totale ore', csvRate: 'Tariffa ({c}/h)', csvAmount: 'Importo ({c})',
+      csvSummary: 'Riepilogo per progetto', csvProject: 'Progetto', csvHours: 'Ore', csvTotalUpper: 'TOTALE',
+      csvDetail: 'Dettaglio sessioni', csvStart: 'Inizio', csvEnd: 'Fine', csvRunning: ' (in corso)',
+      txtTitle: 'REPORT ORE', txtInvoice: 'DA FATTURARE', projFallback: 'Progetto #', fileBase: 'ore'
+    }
+  };
+
+  // ---- Demo data when opened directly in a browser (development only)
+  if (!STATE) {
+    var n = Math.floor(Date.now() / 1000), d0 = new Date(); d0.setHours(9, 0, 0, 0);
+    var t0 = Math.floor(d0.getTime() / 1000);
+    STATE = {
+      projects: [{ id: 1, name: 'Project X', rate: 45 }, { id: 2, name: 'Project Y', rate: 60 }],
+      sessions: [
+        { id: 1, proj: 1, start: t0 - 86400, end: t0 - 86400 + 3 * 3600 },
+        { id: 2, proj: 2, start: t0 - 86400 + 3.5 * 3600, end: t0 - 86400 + 8 * 3600 },
+        { id: 3, proj: 1, start: t0, end: t0 + 5400 }],
+      active: { proj: 2, start: Math.min(n, t0 + 5400), id: 999 },
+      nextSessId: 100, now: n
+    };
+  }
+
+  var settings = { lang: 'auto', currency: '€', csv: 'auto', confirm: true, periodDay: 1 };
+  var ss = STATE.settings || {};
+  for (var sk in settings) if (ss[sk] !== undefined) settings[sk] = ss[sk];
+
+  function lang() {
+    if (settings.lang === 'en' || settings.lang === 'it') return settings.lang;
+    return (navigator.language || 'en').slice(0, 2).toLowerCase() === 'it' ? 'it' : 'en';
+  }
+  function t(key, vars) {
+    var s = I18N[lang()][key];
+    if (vars) for (var k in vars) s = s.replace('{' + k + '}', vars[k]);
+    return s;
+  }
+  // Number style for the UI: Italian 1.234,50 - English 1,234.50
+  function numStyle() { return lang() === 'it' ? { dec: ',', grp: '.' } : { dec: '.', grp: ',' }; }
+  // Number style for the CSV
+  function csvStyle() {
+    var f = settings.csv === 'auto' ? (lang() === 'it' ? 'eu' : 'us') : settings.csv;
+    return f === 'eu' ? { sep: ';', dec: ',' } : { sep: ',', dec: '.' };
+  }
+
+  var projects = STATE.projects.map(function (p) {
+    return { id: p.id, name: p.name, rate: p.rate || 0, archived: !!p.archived };
+  });
+  var sessions = {};          // id -> session (working copy)
+  STATE.sessions.forEach(function (s) { sessions[s.id] = { id: s.id, proj: s.proj, start: s.start, end: s.end }; });
+  var changed = {};           // id -> 'upsert' | 'delete'
+  var nextSessId = STATE.nextSessId || 1;
+  var active = STATE.active && STATE.active.proj ? STATE.active : null;
+  var now = Math.floor(Date.now() / 1000);
+
+  // `month` = the month in which the shown billing period starts
+  var month = { y: 0, m: 0 };
+  function periodDay() { var d = parseInt(settings.periodDay, 10) || 1; return Math.min(28, Math.max(1, d)); }
+  function goToCurrentPeriod() {
+    var c = new Date();
+    month.y = c.getFullYear(); month.m = c.getMonth();
+    if (c.getDate() < periodDay()) { month.m--; if (month.m < 0) { month.m = 11; month.y--; } }
+  }
+  goToCurrentPeriod();
+
+  // ---------------------------------------------------------------- utils
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === 'text') e.textContent = attrs[k];
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), attrs[k]);
+      else if (k === 'className') e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hm(ts) { var d = new Date(ts * 1000); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function dateStr(d) {
+    return lang() === 'it' ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() : isoDate(d);
+  }
+  function isoDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function hoursDec(sec, dec) { return (sec / 3600).toFixed(2).replace('.', dec || numStyle().dec); }
+  function hoursHM(sec) { var m = Math.round(sec / 60); return Math.floor(m / 60) + ':' + pad(m % 60); }
+  function money(v) {
+    var st = numStyle(), s = v.toFixed(2).split('.');
+    return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, st.grp) + st.dec + s[1];
+  }
+  function cur$() { return settings.currency || ''; }
+  function wdName(d) { return t('wd')[d.getDay()]; }
+  function monthTitle() {
+    if (periodDay() === 1) return t('months')[month.m] + ' ' + month.y;
+    var a = new Date(month.y, month.m, periodDay()), b = new Date(month.y, month.m + 1, periodDay() - 1);
+    var ms = t('monthsShort');
+    return a.getDate() + ' ' + ms[a.getMonth()] + (a.getFullYear() !== b.getFullYear() ? ' ' + a.getFullYear() : '') +
+      ' – ' + b.getDate() + ' ' + ms[b.getMonth()] + ' ' + b.getFullYear();
+  }
+  function projById(id) {
+    for (var i = 0; i < projects.length; i++) if (projects[i].id === id) return projects[i];
+    return { id: id, name: t('projFallback') + id, rate: 0, archived: true };
+  }
+  function toast(msg) {
+    var e = $('toast'); e.textContent = msg; e.classList.add('on');
+    setTimeout(function () { e.classList.remove('on'); }, 1800);
+  }
+  function utf8Len(s) { return unescape(encodeURIComponent(s)).length; }
+
+  function applyStatic() {
+    document.documentElement.lang = lang();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (e) {
+      e.textContent = t(e.getAttribute('data-t'));
+    });
+    var cs = csvStyle();
+    $('exportHelp').textContent = t('exportHelp', { sep: cs.sep, dec: cs.dec });
+    $('filePaste').placeholder = t('filePastePh');
+    if ($('setPeriod').options.length) $('setPeriod').options[0].textContent = t('periodDay1');
+    if (typeof renderBackupStatus === 'function') renderBackupStatus();
+  }
+
+  // ---------------------------------------------------------------- tabs
+  var TABS = ['projects', 'sessions', 'report', 'settings'];
+  var tabs = document.querySelectorAll('nav button');
+  Array.prototype.forEach.call(tabs, function (b) {
+    b.addEventListener('click', function () {
+      Array.prototype.forEach.call(tabs, function (x) { x.classList.toggle('on', x === b); });
+      TABS.forEach(function (tb) { $('tab-' + tb).classList.toggle('hidden', tb !== b.dataset.tab); });
+      render();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-month]'), function (b) {
+    b.addEventListener('click', function () {
+      month.m += parseInt(b.dataset.month, 10);
+      if (month.m < 0) { month.m = 11; month.y--; }
+      if (month.m > 11) { month.m = 0; month.y++; }
+      render();
+    });
+  });
+
+  // ---------------------------------------------------------------- projects
+  function renderProjects() {
+    var list = $('projList'); list.innerHTML = '';
+    projects.forEach(function (p, i) {
+      var name = el('input', { className: 'grow', value: p.name, placeholder: t('projNamePh'),
+        oninput: function () {
+          var v = name.value;
+          while (utf8Len(v) > 23) v = v.slice(0, -1);
+          if (v !== name.value) name.value = v;
+          p.name = v;
+        } });
+      var rate = el('input', { className: 'rate', type: 'number', inputmode: 'decimal', step: '0.01', min: '0',
+        value: p.rate || '', placeholder: cur$() + t('perHour'),
+        oninput: function () { p.rate = parseFloat(rate.value.replace(',', '.')) || 0; } });
+      var used = Object.keys(sessions).some(function (k) { return sessions[k].proj === p.id; }) ||
+        (active && active.proj === p.id);
+      list.appendChild(el('div', { className: 'card proj' + (p.archived ? ' archived' : '') }, [
+        el('div', { className: 'row' }, [name]),
+        el('div', { className: 'row' }, [
+          el('span', { className: 'muted', text: cur$() + t('perHour') }), rate,
+          el('span', { className: 'grow' }),
+          el('button', { className: 'icon', text: '↑', title: t('up'), onclick: function () { move(i, -1); } }),
+          el('button', { className: 'icon', text: '↓', title: t('down'), onclick: function () { move(i, 1); } }),
+          used ? el('button', { className: 'btn ghost small', text: p.archived ? t('restore') : t('archive'),
+            onclick: function () {
+              if (p.archived && activeCount() >= MAX_ACTIVE) return toast(t('maxActive', { n: MAX_ACTIVE }));
+              p.archived = !p.archived; renderProjects();
+            } })
+            : el('button', { className: 'icon danger', text: '✕', title: t('del'), onclick: function () {
+              projects.splice(i, 1); renderProjects();
+            } })
+        ])
+      ]));
+    });
+  }
+  function activeCount() { return projects.filter(function (p) { return !p.archived; }).length; }
+  function move(i, d) {
+    var j = i + d; if (j < 0 || j >= projects.length) return;
+    var x = projects[i]; projects[i] = projects[j]; projects[j] = x; renderProjects();
+  }
+  $('addProj').addEventListener('click', function () {
+    if (activeCount() >= MAX_ACTIVE) return toast(t('maxActive', { n: MAX_ACTIVE }));
+    var id = 1;
+    projects.forEach(function (p) { if (p.id >= id) id = p.id + 1; });
+    if (id > 255) return toast(t('tooMany'));
+    projects.push({ id: id, name: '', rate: 0, archived: false });
+    renderProjects();
+    var inputs = $('projList').querySelectorAll('input.grow');
+    inputs[inputs.length - 1].focus();
+  });
+
+  // ---------------------------------------------------------------- sessions
+  function monthRange() {
+    var a = new Date(month.y, month.m, periodDay()), b = new Date(month.y, month.m + 1, periodDay());
+    return [a.getTime() / 1000, b.getTime() / 1000];
+  }
+  function sessionList(includeActive) {
+    var out = Object.keys(sessions).map(function (k) { return sessions[k]; });
+    if (includeActive && active) {
+      out.push({ id: active.id, proj: active.proj, start: active.start, end: Math.max(now, active.start), running: true });
+    }
+    return out.sort(function (a, b) { return a.start - b.start; });
+  }
+  function toTs(dateVal, timeVal) {
+    var dp = dateVal.split('-'), tp = timeVal.split(':');
+    return new Date(+dp[0], +dp[1] - 1, +dp[2], +tp[0], +tp[1], 0).getTime() / 1000;
+  }
+  function markChanged(s) { changed[s.id] = 'upsert'; }
+
+  function renderSessions() {
+    var r = monthRange(), list = $('sessList'); list.innerHTML = '';
+    var byDay = {};
+    sessionList(true).forEach(function (s) {
+      if (s.end <= r[0] || s.start >= r[1]) return;
+      var key = isoDate(new Date(s.start * 1000));
+      (byDay[key] = byDay[key] || []).push(s);
+    });
+    var days = Object.keys(byDay).sort().reverse();
+    if (!days.length) list.appendChild(el('p', { className: 'muted', text: t('noSessionsMonth') }));
+    days.forEach(function (key) {
+      var d = new Date(byDay[key][0].start * 1000), tot = 0;
+      byDay[key].forEach(function (s) { tot += s.end - s.start; });
+      var card = el('div', { className: 'card day' }, [
+        el('div', { className: 'dayhead' }, [el('span', { text: wdName(d) + ' ' + dateStr(d) }),
+          el('span', { className: 'muted', text: hoursHM(tot) + ' h' })])
+      ]);
+      byDay[key].forEach(function (s) { card.appendChild(sessionRow(s)); });
+      list.appendChild(card);
+    });
+  }
+
+  function sessionRow(s) {
+    if (s.running) {
+      return el('div', { className: 'sess' }, [
+        el('div', {}, [el('strong', { text: projById(s.proj).name }), ' ',
+          el('span', { className: 'badge', text: t('running') }),
+          el('div', { className: 'muted', text: t('runningHint', { t: hm(s.start) }) })]),
+        el('div')
+      ]);
+    }
+    var row;
+    var sel = el('select', { onchange: function () { s.proj = parseInt(sel.value, 10); markChanged(s); row.classList.add('changed'); } });
+    projects.forEach(function (p) {
+      var o = el('option', { value: p.id, text: p.name + (p.archived ? t('archivedSuffix') : '') });
+      if (p.id === s.proj) o.selected = true;
+      sel.appendChild(o);
+    });
+    if (!projects.some(function (p) { return p.id === s.proj; })) {
+      sel.appendChild(el('option', { value: s.proj, text: projById(s.proj).name, selected: 'selected' }));
+    }
+    var date = el('input', { type: 'date', value: isoDate(new Date(s.start * 1000)) });
+    var t1 = el('input', { type: 'time', value: hm(s.start) });
+    var t2 = el('input', { type: 'time', value: hm(s.end) });
+    var dur = el('span', { className: 'muted', text: hoursHM(s.end - s.start) });
+    function update() {
+      if (!date.value || !t1.value || !t2.value) return;
+      var a = toTs(date.value, t1.value), b = toTs(date.value, t2.value);
+      if (b <= a) b += 86400;          // ends after midnight
+      s.start = a; s.end = b;
+      dur.textContent = hoursHM(b - a) + (b - a > 86400 / 2 ? ' ⚠' : '');
+      markChanged(s); row.classList.add('changed');
+    }
+    [date, t1, t2].forEach(function (i) { i.addEventListener('change', update); });
+    row = el('div', { className: 'sess' + (changed[s.id] ? ' changed' : '') }, [
+      el('div', {}, [sel,
+        el('div', { className: 'times' }, [date]),
+        el('div', { className: 'times' }, [t1, '→', t2, dur])]),
+      el('button', { className: 'icon danger', text: '✕', title: t('del'), onclick: function () {
+        if (!confirm(t('deleteConfirm'))) return;
+        delete sessions[s.id]; changed[s.id] = 'delete'; renderSessions();
+      } })
+    ]);
+    return row;
+  }
+
+  $('addSess').addEventListener('click', function () {
+    var avail = projects.filter(function (p) { return !p.archived; });
+    if (!avail.length) return toast(t('createProjectFirst'));
+    var r = monthRange(), d = new Date();
+    if (d.getTime() / 1000 < r[0] || d.getTime() / 1000 >= r[1]) d = new Date(month.y, month.m, periodDay());
+    d.setHours(9, 0, 0, 0);
+    var s = { id: nextSessId++, proj: avail[0].id, start: d.getTime() / 1000, end: d.getTime() / 1000 + 3600 };
+    sessions[s.id] = s; markChanged(s);
+    renderSessions();
+    toast(t('sessionAdded'));
+  });
+
+  // ---------------------------------------------------------------- report
+  function computeReport() {
+    var r = monthRange();
+    var days = [], byDate = {}, projTot = {}, used = {}, detail = [];
+    for (var dd = new Date(r[0] * 1000); dd.getTime() / 1000 < r[1]; dd = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + 1)) {
+      var entry = { date: dd, secs: {}, total: 0 };
+      days.push(entry);
+      byDate[isoDate(dd)] = entry;
+    }
+    sessionList($('optActive').checked).forEach(function (s) {
+      if (s.end <= r[0] || s.start >= r[1]) return;
+      detail.push(s);
+      // split on local midnights
+      var ts = Math.max(s.start, r[0]), end = Math.min(s.end, r[1]);
+      while (ts < end) {
+        var d = new Date(ts * 1000);
+        var next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() / 1000;
+        var segEnd = Math.min(end, next), sec = segEnd - ts;
+        var day = byDate[isoDate(d)];
+        day.secs[s.proj] = (day.secs[s.proj] || 0) + sec;
+        day.total += sec;
+        projTot[s.proj] = (projTot[s.proj] || 0) + sec;
+        used[s.proj] = true;
+        ts = segEnd;
+      }
+    });
+    // column order: project list order, then unknown ones
+    var cols = projects.filter(function (p) { return used[p.id]; }).map(function (p) { return p.id; });
+    Object.keys(used).forEach(function (k) { if (cols.indexOf(+k) < 0) cols.push(+k); });
+    var grandSec = 0, grandAmt = 0, amounts = {};
+    cols.forEach(function (id) {
+      amounts[id] = Math.round(projTot[id] / 3600 * projById(id).rate * 100) / 100;
+      grandSec += projTot[id]; grandAmt += amounts[id];
+    });
+    return { days: days, cols: cols, projTot: projTot, amounts: amounts, grandSec: grandSec,
+      grandAmt: grandAmt, detail: detail, title: monthTitle() };
+  }
+
+  function renderReport() {
+    var rep = computeReport(), fmt = $('optHM').checked ? hoursHM : function (s) { return hoursDec(s); };
+    var allDays = $('optAllDays').checked, c = cur$();
+    var tot = $('reportTotals'); tot.innerHTML = '';
+    var g = el('div', { className: 'totals' });
+    if (!rep.cols.length) tot.appendChild(el('p', { className: 'muted', text: t('noHours', { m: rep.title }) }));
+    rep.cols.forEach(function (id) {
+      var p = projById(id);
+      g.appendChild(el('div', { text: p.name }));
+      g.appendChild(el('div', { className: 'r muted', text: fmt(rep.projTot[id]) + ' h × ' + money(p.rate) + ' ' + c }));
+      g.appendChild(el('div', { className: 'r', text: money(rep.amounts[id]) + ' ' + c }));
+    });
+    if (rep.cols.length) {
+      g.appendChild(el('div', { className: 'grand', text: t('total') }));
+      g.appendChild(el('div', { className: 'grand r', text: fmt(rep.grandSec) + ' h' }));
+      g.appendChild(el('div', { className: 'grand r', text: money(rep.grandAmt) + ' ' + c }));
+      tot.appendChild(g);
+    }
+
+    var tbl = $('reportTable'); tbl.innerHTML = '';
+    var head = el('tr', {}, [el('th', { text: t('day') })]);
+    rep.cols.forEach(function (id) { head.appendChild(el('th', { text: projById(id).name })); });
+    head.appendChild(el('th', { text: t('total') }));
+    tbl.appendChild(el('thead', {}, [head]));
+    var body = el('tbody');
+    rep.days.forEach(function (d) {
+      if (!allDays && !d.total) return;
+      var wd = d.date.getDay();
+      var tr = el('tr', { className: (wd === 0 || wd === 6 ? 'we' : '') + (d.total ? '' : ' zero') },
+        [el('td', { text: wdName(d.date) + ' ' + pad(d.date.getDate()) })]);
+      rep.cols.forEach(function (id) { tr.appendChild(el('td', { text: d.secs[id] ? fmt(d.secs[id]) : '–' })); });
+      tr.appendChild(el('td', { text: d.total ? fmt(d.total) : '–' }));
+      body.appendChild(tr);
+    });
+    tbl.appendChild(body);
+    var f1 = el('tr', {}, [el('td', { text: t('hoursRow') })]);
+    var f2 = el('tr', {}, [el('td', { text: c || t('amountRow') })]);
+    rep.cols.forEach(function (id) {
+      f1.appendChild(el('td', { text: fmt(rep.projTot[id]) }));
+      f2.appendChild(el('td', { text: money(rep.amounts[id]) }));
+    });
+    f1.appendChild(el('td', { text: fmt(rep.grandSec) }));
+    f2.appendChild(el('td', { text: money(rep.grandAmt) }));
+    tbl.appendChild(el('tfoot', {}, [f1, f2]));
+
+    $('expText').textContent = $('expText').value = buildCsv(rep);
+  }
+  ['optActive', 'optHM', 'optAllDays'].forEach(function (id) { $(id).addEventListener('change', renderReport); });
+
+  // ---------------------------------------------------------------- export
+  function buildCsv(rep) {
+    var cs = csvStyle(), c = cur$(), L = [];
+    function num(sec) { return hoursDec(sec, cs.dec); }
+    function amt(v) { return v.toFixed(2).replace('.', cs.dec); }
+    function cell(v) {
+      v = String(v);
+      return (v.indexOf(cs.sep) >= 0 || /["\n]/.test(v)) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }
+    function line(a) { L.push(a.map(cell).join(cs.sep)); }
+    var names = rep.cols.map(function (id) { return projById(id).name; });
+    line([t('csvTitle'), rep.title]);
+    line([]);
+    line([t('csvDate'), t('csvWeekday')].concat(names.map(function (n) { return n + t('csvHoursSuffix'); }),
+      [t('csvTotalH'), t('csvTotalHM')]));
+    rep.days.forEach(function (d) {
+      line([dateStr(d.date), wdName(d.date)].concat(
+        rep.cols.map(function (id) { return num(d.secs[id] || 0); }), [num(d.total), hoursHM(d.total)]));
+    });
+    line([t('csvTotalHours'), ''].concat(rep.cols.map(function (id) { return num(rep.projTot[id]); }),
+      [num(rep.grandSec), hoursHM(rep.grandSec)]));
+    line([t('csvRate', { c: c }), ''].concat(rep.cols.map(function (id) { return amt(projById(id).rate); }), ['']));
+    line([t('csvAmount', { c: c }), ''].concat(rep.cols.map(function (id) { return amt(rep.amounts[id]); }), [amt(rep.grandAmt)]));
+    line([]);
+    line([t('csvSummary')]);
+    line([t('csvProject'), t('csvHours'), 'h:mm', t('csvRate', { c: c }), t('csvAmount', { c: c })]);
+    rep.cols.forEach(function (id) {
+      line([projById(id).name, num(rep.projTot[id]), hoursHM(rep.projTot[id]), amt(projById(id).rate), amt(rep.amounts[id])]);
+    });
+    line([t('csvTotalUpper'), num(rep.grandSec), hoursHM(rep.grandSec), '', amt(rep.grandAmt)]);
+    line([]);
+    line([t('csvDetail')]);
+    line([t('csvDate'), t('csvProject'), t('csvStart'), t('csvEnd'), t('csvHours'), 'h:mm']);
+    rep.detail.forEach(function (s) {
+      line([dateStr(new Date(s.start * 1000)), projById(s.proj).name, hm(s.start),
+        s.running ? hm(s.end) + t('csvRunning') : hm(s.end), num(s.end - s.start), hoursHM(s.end - s.start)]);
+    });
+    return L.join('\r\n');
+  }
+
+  function rpad(s, n) { s = String(s); while (s.length < n) s += ' '; return s; }
+  function lpad(s, n) { s = String(s); while (s.length < n) s = ' ' + s; return s; }
+  function buildTxt(rep) {
+    var fmt = function (s) { return hoursDec(s); }, c = cur$();
+    var names = rep.cols.map(function (id) { return projById(id).name; });
+    var w = names.map(function (n) { return Math.max(8, n.length); });
+    var L = [t('txtTitle') + ' - ' + rep.title.toUpperCase(), ''];
+    var head = rpad(t('day'), 16) + names.map(function (n, i) { return ' ' + lpad(n, w[i]); }).join('') + ' ' + lpad(t('total'), 8);
+    L.push(head); L.push(new Array(head.length + 1).join('-'));
+    rep.days.forEach(function (d) {
+      L.push(rpad(wdName(d.date) + ' ' + dateStr(d.date), 16) +
+        rep.cols.map(function (id, i) { return ' ' + lpad(d.secs[id] ? fmt(d.secs[id]) : '-', w[i]); }).join('') +
+        ' ' + lpad(d.total ? fmt(d.total) : '-', 8));
+    });
+    L.push(new Array(head.length + 1).join('-'));
+    L.push(rpad(t('csvTotalHours'), 16) + rep.cols.map(function (id, i) { return ' ' + lpad(fmt(rep.projTot[id]), w[i]); }).join('') +
+      ' ' + lpad(fmt(rep.grandSec), 8));
+    L.push('');
+    L.push(t('txtInvoice'));
+    rep.cols.forEach(function (id) {
+      var p = projById(id);
+      L.push(rpad(p.name, 24) + lpad(fmt(rep.projTot[id]) + ' h', 10) + ' x ' + lpad(money(p.rate), 8) + ' ' + c + '/h = ' +
+        lpad(money(rep.amounts[id]), 10) + ' ' + c);
+    });
+    L.push(rpad(t('csvTotalUpper'), 24) + lpad(fmt(rep.grandSec) + ' h', 10) + lpad('', 17 + c.length) +
+      lpad(money(rep.grandAmt), 10) + ' ' + c);
+    return L.join('\r\n');
+  }
+
+  function fileName(ext) {
+    return t('fileBase') + '_' + month.y + '-' + pad(month.m + 1) + (periodDay() > 1 ? '-' + pad(periodDay()) : '') + '.' + ext;
+  }
+  function shareFile(content, ext, mime) {
+    var data = ext === 'csv' ? '﻿' + content : content;
+    try {
+      var file = new File([data], fileName(ext), { type: mime });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: fileName(ext) }).catch(function () {});
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    if (navigator.share) {
+      navigator.share({ title: fileName(ext), text: content }).catch(function () {});
+      return;
+    }
+    download(content, ext, mime);
+  }
+  function download(content, ext, mime) {
+    var data = ext === 'csv' ? '﻿' + content : content;
+    try {
+      var a = el('a', { href: URL.createObjectURL(new Blob([data], { type: mime })), download: fileName(ext) });
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) {
+      location.href = 'data:' + mime + ';charset=utf-8,' + encodeURIComponent(data);
+    }
+  }
+  $('expShareCsv').addEventListener('click', function () { shareFile(buildCsv(computeReport()), 'csv', 'text/csv'); });
+  $('expShareTxt').addEventListener('click', function () { shareFile(buildTxt(computeReport()), 'txt', 'text/plain'); });
+  $('expDlCsv').addEventListener('click', function () { download(buildCsv(computeReport()), 'csv', 'text/csv'); });
+  $('expCopy').addEventListener('click', function () {
+    var txt = buildTxt(computeReport()), ta = $('expText');
+    ta.value = txt;
+    function fallback() { ta.select(); try { document.execCommand('copy'); toast(t('copied')); } catch (e) { toast(t('copyManually')); } }
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast(t('copied')); }, fallback);
+    else fallback();
+  });
+  $('expMail').addEventListener('click', function () {
+    var rep = computeReport();
+    location.href = 'mailto:?subject=' + encodeURIComponent(t('csvTitle') + ' ' + rep.title) +
+      '&body=' + encodeURIComponent(buildTxt(rep));
+  });
+
+  // ---------------------------------------------------------------- settings
+  $('setLang').value = settings.lang;
+  $('setCurrency').value = settings.currency;
+  $('setCsv').value = settings.csv;
+  $('setConfirm').checked = settings.confirm !== false;
+  for (var pd = 1; pd <= 28; pd++) {
+    $('setPeriod').appendChild(el('option', { value: pd, text: pd === 1 ? '1' : String(pd) }));
+  }
+  $('setPeriod').value = periodDay();
+  $('setPeriod').addEventListener('change', function () {
+    settings.periodDay = parseInt(this.value, 10) || 1;
+    goToCurrentPeriod();
+    render();
+  });
+  $('setConfirm').addEventListener('change', function () { settings.confirm = this.checked; });
+  $('setLang').addEventListener('change', function () { settings.lang = this.value; applyStatic(); render(); });
+  $('setCurrency').addEventListener('input', function () { settings.currency = this.value.trim(); });
+  $('setCsv').addEventListener('change', function () { settings.csv = this.value; applyStatic(); });
+
+  // ---------------------------------------------------------------- backup
+  var GAS_SCRIPT = /*__GAS__*/'';
+  var bk = STATE.backup || { url: '', token: '', lastOk: 0, lastError: '' };
+  var restoreCloud = false;
+  var importData = null;
+  $('bkUrl').value = bk.url || '';
+  $('bkToken').value = bk.token || '';
+  $('bkScript').value = GAS_SCRIPT;
+  function renderBackupStatus() {
+    var st = $('bkStatus'), url = $('bkUrl').value.trim(), tok = $('bkToken').value.trim();
+    st.className = 'status';
+    if (restoreCloud) { st.textContent = t('gsRestoreQueued'); return; }
+    if (!url || !tok) { st.textContent = t('gsNotSet'); return; }
+    if (url !== (bk.url || '') || tok !== (bk.token || '')) { st.textContent = t('gsPending'); return; }
+    if (bk.lastError) { st.className = 'status err'; st.textContent = t('gsErr', { e: bk.lastError }); return; }
+    if (bk.lastOk) {
+      var d = new Date(bk.lastOk);
+      st.className = 'status ok';
+      st.textContent = t('gsOk', { t: dateStr(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) });
+      return;
+    }
+    st.textContent = t('gsPending');
+  }
+  ['bkUrl', 'bkToken'].forEach(function (id) { $(id).addEventListener('input', renderBackupStatus); });
+  $('bkRestore').addEventListener('click', function () {
+    if (!$('bkUrl').value.trim() || !$('bkToken').value.trim()) return toast(t('gsNotSet'));
+    restoreCloud = true; renderBackupStatus();
+  });
+  $('bkCopyScript').addEventListener('click', function () { copyText(GAS_SCRIPT); });
+
+  function copyText(txt) {
+    var ta = $('filePaste');
+    function fallback() {
+      var old = ta.value; ta.value = txt; ta.select();
+      try { document.execCommand('copy'); toast(t('copied')); } catch (e) { toast(t('copyManually')); }
+      ta.value = old;
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast(t('copied')); }, fallback);
+    else fallback();
+  }
+  function backupData() {
+    return {
+      format: 'billable-hours-backup', version: 1, savedAt: new Date().toISOString(),
+      projects: projects, sessions: Object.keys(sessions).map(function (k) { return sessions[k]; }),
+      active: active, settings: settings, nextSessId: nextSessId,
+      backup: { url: $('bkUrl').value.trim(), token: $('bkToken').value.trim() }
+    };
+  }
+  function backupFileName() {
+    var d = new Date();
+    return 'billable-hours-backup_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+  }
+  $('fileExport').addEventListener('click', function () {
+    var txt = JSON.stringify(backupData()), name = backupFileName();
+    try {
+      var file = new File([txt], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name }).catch(function () {});
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    try {
+      var a = el('a', { href: URL.createObjectURL(new Blob([txt], { type: 'application/json' })), download: name });
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    } catch (e) { copyText(txt); }
+  });
+  $('fileCopy').addEventListener('click', function () { copyText(JSON.stringify(backupData())); });
+  function readBackupText(txt) {
+    var st = $('fileStatus'), data = null;
+    st.style.display = 'block';
+    try { data = JSON.parse(txt); } catch (e) { /* invalid */ }
+    if (!data || data.format !== 'billable-hours-backup' || !data.sessions) {
+      importData = null; st.className = 'status err'; st.textContent = t('fileBad'); return;
+    }
+    importData = data;
+    st.className = 'status ok';
+    st.textContent = t('fileReady', { p: (data.projects || []).length, s: data.sessions.length });
+    if (data.backup && data.backup.url && !$('bkUrl').value.trim()) {
+      $('bkUrl').value = data.backup.url; $('bkToken').value = data.backup.token || '';
+      renderBackupStatus();
+    }
+  }
+  $('fileInput').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { readBackupText(String(r.result)); };
+    r.readAsText(f);
+  });
+  $('filePaste').addEventListener('input', function () {
+    if (this.value.trim().charAt(0) === '{') readBackupText(this.value.trim());
+  });
+
+  // ---------------------------------------------------------------- save / close
+  function returnTo() {
+    // Emulator / local testing: pebble-tool appends "?return_to=..." to the URL. With a
+    // data: URI it ends up inside the trailing HTML comment of this page.
+    var m = location.search.match(/return_to=([^&]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    var w = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT, null, false), n;
+    while ((n = w.nextNode())) {
+      m = n.nodeValue.match(/return_to=(\S+)/);
+      if (m) return decodeURIComponent(m[1]);
+    }
+    return 'pebblejs://close#';
+  }
+  $('save').addEventListener('click', function () {
+    // Unnamed projects with no hours are just dropped (e.g. the empty row on a fresh setup)
+    projects = projects.filter(function (p) {
+      return p.name.trim() || Object.keys(sessions).some(function (k) { return sessions[k].proj === p.id; });
+    });
+    var bad = projects.filter(function (p) { return !p.name.trim(); });
+    if (bad.length) { renderProjects(); return toast(t('needName')); }
+    var ops = Object.keys(changed).map(function (id) {
+      return changed[id] === 'delete' ? { op: 'delete', id: +id } : { op: 'upsert', session: sessions[id] };
+    });
+    var result = { projects: projects.map(function (p) {
+      return { id: p.id, name: p.name.trim(), rate: p.rate, archived: p.archived };
+    }), ops: ops, nextSessId: nextSessId, settings: settings,
+      backup: { url: $('bkUrl').value.trim(), token: $('bkToken').value.trim() },
+      restoreCloud: restoreCloud, importData: importData };
+    location.href = returnTo() + encodeURIComponent(JSON.stringify(result));
+  });
+  $('cancel').addEventListener('click', function () { location.href = returnTo(); });
+
+  function render() {
+    Array.prototype.forEach.call(document.querySelectorAll('.monthLabel'), function (e) {
+      e.textContent = monthTitle();
+    });
+    if (!$('tab-projects').classList.contains('hidden')) renderProjects();
+    if (!$('tab-sessions').classList.contains('hidden')) renderSessions();
+    if (!$('tab-report').classList.contains('hidden')) renderReport();
+  }
+  if (!projects.length) projects.push({ id: 1, name: '', rate: 0, archived: false });
+  applyStatic();
+  var startTab = (location.hash.match(/tab=(\w+)/) || [])[1];
+  var startBtn = startTab && document.querySelector('nav button[data-tab="' + startTab + '"]');
+  if (startBtn) startBtn.click(); else render();
+})();
+</script>
+</body>
+</html>
+<!--

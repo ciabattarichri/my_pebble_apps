@@ -1,0 +1,18 @@
+# Pebble SDK build output (.lock-waf* files contain a dump of the shell environment)
+build/
+.lock-waf*
+node_modules/
+
+# Packages: published as GitHub Releases
+*.pbw
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+*~

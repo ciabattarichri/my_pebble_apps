@@ -1,0 +1,68 @@
+{
+  "name": "work-timers",
+  "author": "ciabattarichri",
+  "version": "0.8.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Billable Hours",
+    "uuid": "5b998029-d59d-42de-9823-c3762d9e05d4",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "Type",
+      "Id",
+      "Proj",
+      "Start",
+      "End",
+      "Flags",
+      "ProjIds",
+      "ProjNames",
+      "Lang",
+      "Opts",
+      "ProjRates",
+      "Currency",
+      "MonthSecs",
+      "MonthCents",
+      "MonthDay"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    },
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "script.google.com",
+            "script.googleusercontent.com"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "simple-home",
+  "author": "ciabattarichri",
+  "version": "1.1.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Simple Home",
+    "uuid": "5f0c3a2e-8b7d-4e61-9a4c-2d1e7b9f6a30",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "COUNT",
+      "INDEX",
+      "NAME",
+      "SUB",
+      "KIND",
+      "STATE",
+      "SETPOINT",
+      "CMD",
+      "ERROR",
+      "SEC",
+      "SECNAMES",
+      "HOMES",
+      "FOCUS",
+      "ARG",
+      "ROWS"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+    "author": "ciabattarichri",
+    "dependencies": {},
+    "keywords": [],
+    "name": "snotes",
+    "pebble": {
+        "displayName": "Simple Notes",
+        "enableMultiJS": true,
+        "manifestVersion": 2,
+        "messageKeys": [
+            "Cmd",
+            "Notes",
+            "Text",
+            "NoteTime",
+            "DayOffset",
+            "Hour",
+            "Minute",
+            "AllDay",
+            "Status"
+        ],
+        "projectType": "native",
+        "resources": {
+            "media": [
+                {
+                    "file": "images/IMAGE_APP_ICON",
+                    "menuIcon": true,
+                    "name": "IMAGE_APP_ICON",
+                    "targetPlatforms": null,
+                    "type": "bitmap"
+                }
+            ]
+        },
+        "sdkVersion": "3",
+        "targetPlatforms": [
+            "aplite",
+            "basalt",
+            "chalk",
+            "diorite",
+            "emery",
+            "gabbro",
+            "flint"
+        ],
+        "usesPermissions": [],
+        "uuid": "161f04d9-e8cb-49b4-b61f-c7d4a6a22bf6",
+        "watchapp": {
+            "watchface": false
+        },
+        "capabilities": [
+            "configurable"
+        ]
+    },
+    "version": "3.0.0"
+}

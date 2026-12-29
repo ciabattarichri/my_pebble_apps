@@ -1,0 +1,40 @@
+BILLABLE HOURS - CHANGELOG
+
+
+0.8
+- NEW BILLING PERIOD: choose the day of the month your hours reset (Settings > Billing period starts on day, 1-28). Report, watch Summary ("This period") and Google Sheet all follow it.
+- Google Sheet script v4: one report sheet per billing period. UPDATE THE SCRIPT IN YOUR SHEET.
+
+0.7
+- FASTER GOOGLE SHEET BACKUP: it is sent right after each change, so it completes even if you close the app straight away.
+- A change made while a backup was being sent is now backed up immediately after, instead of at the next change.
+
+0.6
+- NEW SUMMARY SCREEN (More > Summary): hours and amount for today and this month, plus the sync status.
+- NEW "CREATE..." (long-press a project): add a past session by hand with start, end and confirmation. Overlapping sessions are refused.
+- Simpler main list: running timer and projects; under More only Summary and Recent sessions.
+- The watch now receives hourly rates and currency from the phone.
+
+0.5
+- CONFIRMATION BEFORE STARTING OR SWITCHING A TIMER (can be turned off in Settings).
+- TOUCH SCREEN USED ONLY TO SCROLL THE PROJECT LIST: every action uses the buttons, to avoid accidental starts.
+- Google Sheet backup now builds a SUMMARY sheet and a REPORT sheet for every month (script v2, then v3 with English sheets).
+
+0.4
+- AUTOMATIC BACKUP TO YOUR GOOGLE SHEET and backup files (save / import).
+- Safe restore after the app is removed and reinstalled: the running timer, today's hours and the whole history come back.
+- The phone never overwrites the watch with empty data, and never overwrites the backup with an empty one.
+
+0.3
+- Follows the watch Text Size setting.
+- Touch screen support on Pebble Time 2 and Round 2.
+- "Adjusted to..." message when a chosen time had to be corrected.
+- FIXES: times could be wrong by 1-2 hours on some watches (time zone); "Stopped at..." with a time before the start could lose the session; edits made while syncing could fail to reach the phone; endless retries when the phone was unreachable.
+
+0.2
+- First version: project timers, corrections on the watch, history and monthly report on the phone, CSV/text export, English and Italian.
+
+
+RELEASE NOTES FOR THE STORE (0.8, plain text):
+
+You can now choose the day of the month your hours reset (Settings > Billing period starts on day). The report, the watch Summary and the Google Sheet follow your billing period. If you use the Google Sheet backup, update the script in your sheet (version 4).

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Simple Home</title>
+<style>
+:root {
+  --bg: #f2f2f4; --card: #fff; --text: #1c1c1e; --muted: #6e6e73; --line: #e2e2e6;
+  --accent: #0055aa; --accent-text: #fff; --chip: #ececf0; --danger: #d92d20;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #333336;
+          --accent: #2f7fd8; --chip: #2c2c2e; --danger: #ff6b5e; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--accent); color: var(--accent-text); }
+header h1 { margin: 0; padding: 14px 16px; font-size: 20px; }
+main { padding: 4px 12px 96px; max-width: 760px; margin: 0 auto; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 4px 6px; }
+h3 { font-size: 15px; margin: 14px 4px 6px; }
+.card { background: var(--card); border-radius: 12px; padding: 4px 14px; margin-bottom: 10px; }
+.hint { color: var(--muted); font-size: 14px; margin: 10px 0; }
+.row { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.grow { flex: 1; min-width: 0; }
+.name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { color: var(--muted); font-size: 14px; }
+.chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--chip);
+  color: var(--muted); margin-left: 6px; font-weight: 600; }
+input[type=text], select { font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+button { font: inherit; cursor: pointer; }
+.small { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 8px;
+  padding: 6px 10px; font-size: 14px; }
+.small:disabled { opacity: .35; }
+.small.danger { color: var(--danger); }
+.wide { width: 100%; background: var(--card); color: var(--accent); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px; font-weight: 600; }
+.add { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; }
+.add:disabled { opacity: .4; }
+/* device row: tap to open its settings */
+.dev { cursor: pointer; }
+.dev .chev { color: var(--muted); font-size: 22px; transition: transform .15s; }
+.dev.open .chev { transform: rotate(90deg); }
+.panel { padding: 0 0 12px 12px; border-left: 3px solid var(--accent); margin-bottom: 8px; }
+.field { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.field > span { flex: 1; }
+.field small { display: block; color: var(--muted); font-size: 13px; }
+/* on/off switch */
+.switch { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 14px;
+  background: var(--line); position: relative; flex: none; margin: 0; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+  border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { left: 21px; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 12px;
+  background: var(--bg); border-top: 1px solid var(--line); }
+.btn { flex: 1; background: var(--accent); color: var(--accent-text); border: 0; border-radius: 10px;
+  padding: 12px; font: inherit; font-weight: 600; }
+.btn.ghost { background: var(--card); color: var(--accent); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header><h1>Simple Home</h1></header>
+<main>
+  <p class="hint">Changes reach your watch when you tap Save.</p>
+  <div id="list"></div>
+</main>
+<footer>
+  <button class="btn ghost" id="cancel">Cancel</button>
+  <button class="btn" id="save">Save</button>
+</footer>
+<script>
+var STATE = /*__STATE__*/null || { groups: [], allRows: 'top', devices: [] };
+var OTHER = 'Other';
+var MAX_GROUPS = 10;
+var GROUPS = STATE.groups.slice();   // rooms/folders, in display order
+// items: [{name, room, home, hidden, sw, inAll}] in display order
+var items = STATE.devices.slice();
+var openName = null;                 // device whose settings panel is open
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+function sections() {
+  return GROUPS.concat([OTHER]).filter(function (h) {
+    return items.some(function (d) { return (d.home || OTHER) === h; });
+  });
+}
+function neighbour(i, dir) {
+  var h = items[i].home || OTHER;
+  for (var j = i + dir; j >= 0 && j < items.length; j += dir) {
+    if ((items[j].home || OTHER) === h) return j;
+  }
+  return -1;
+}
+function addGroup(name) {
+  name = String(name || '').trim().slice(0, 24);
+  if (!name || name === OTHER || GROUPS.indexOf(name) !== -1 || GROUPS.length >= MAX_GROUPS) return false;
+  GROUPS.push(name);
+  return true;
+}
+
+function roomsHtml() {
+  var html = '<h2>Rooms &amp; folders</h2><div class="card">' +
+    '<p class="hint">Group your devices the way you like. Each room or folder is a section on the watch; ' +
+    'devices without one go to "' + OTHER + '".</p>';
+  GROUPS.forEach(function (g, i) {
+    html += '<div class="row"><div class="grow name">' + esc(g) + '</div>' +
+      '<button class="small" data-gup="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">↑</button>' +
+      '<button class="small" data-gdown="' + i + '"' + (i < GROUPS.length - 1 ? '' : ' disabled') + ' aria-label="Move down">↓</button>' +
+      '<button class="small danger" data-gdel="' + i + '">Remove</button></div>';
+  });
+  html += '<div class="row"><input type="text" id="newGroup" class="grow" maxlength="24" placeholder="New room or folder">' +
+    '<button class="add" id="addGroup"' + (GROUPS.length >= MAX_GROUPS ? ' disabled' : '') + '>Add</button></div>' +
+    '<div class="row" style="display:block"><button class="wide" id="importRooms">Import rooms from Google Home</button>' +
+    '<p class="hint">Creates a folder for each room you set up in Google Home and moves each device into its room.</p></div></div>';
+  return html;
+}
+
+function allHtml() {
+  var opts = [['top', 'At the top'], ['bottom', 'At the bottom'], ['off', "Don't show"]];
+  return '<h2>All on / All off</h2><div class="card">' +
+    '<p class="hint">A row in each room or folder that turns its lights and plugs on or off together. ' +
+    'Choose which devices it switches in each device\'s settings below.</p>' +
+    '<div class="field"><span>Row position</span><select id="allRows">' +
+    opts.map(function (o) {
+      return '<option value="' + o[0] + '"' + (STATE.allRows === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('') + '</select></div></div>';
+}
+
+function deviceHtml(d, i) {
+  var open = d.name === openName;
+  var chips = (d.hidden ? '<span class="chip">Hidden</span>' : '') +
+    (d.sw && !d.inAll && STATE.allRows !== 'off' ? '<span class="chip">Not in All</span>' : '');
+  var html = '<div class="row dev' + (open ? ' open' : '') + '" data-open="' + i + '">' +
+    '<div class="grow"><div class="name">' + esc(d.name) + chips + '</div>' +
+    '<div class="sub">' + esc(d.room || 'No Google Home room') + '</div></div><span class="chev">›</span></div>';
+  if (!open) return html;
+  var opts = '<option value="">' + OTHER + '</option>' + GROUPS.map(function (x) {
+    return '<option' + (x === d.home ? ' selected' : '') + '>' + esc(x) + '</option>';
+  }).join('');
+  html += '<div class="panel">' +
+    '<div class="field"><span>Room or folder</span><select data-room="' + i + '" style="max-width:55%">' + opts + '</select></div>' +
+    '<div class="field"><span>Show on watch</span><input type="checkbox" class="switch" data-vis="' + i + '"' + (d.hidden ? '' : ' checked') + '></div>';
+  if (d.sw && STATE.allRows !== 'off') {
+    html += '<div class="field"><span>Include in All on / All off<small>Switched together with the rest of its room</small></span>' +
+      '<input type="checkbox" class="switch" data-all="' + i + '"' + (d.inAll ? ' checked' : '') + '></div>';
+  }
+  html += '<div class="field"><span>Position in its room</span>' +
+    '<button class="small" data-up="' + i + '"' + (neighbour(i, -1) < 0 ? ' disabled' : '') + '>↑ Up</button>' +
+    '<button class="small" data-down="' + i + '"' + (neighbour(i, 1) < 0 ? ' disabled' : '') + '>↓ Down</button></div></div>';
+  return html;
+}
+
+function render() {
+  var html = roomsHtml() + allHtml() + '<h2>Devices</h2>';
+  if (!items.length) {
+    html += '<div class="card"><p class="hint">No devices: check the Google Home plugin in the Pebble app.</p></div>';
+  } else {
+    html += '<p class="hint" style="margin:0 4px 4px">Tap a device to choose its room, whether it shows on the watch and its order.</p>';
+  }
+  sections().forEach(function (h) {
+    html += '<h3>' + esc(h) + '</h3><div class="card">';
+    items.forEach(function (d, i) { if ((d.home || OTHER) === h) html += deviceHtml(d, i); });
+    html += '</div>';
+  });
+  document.getElementById('list').innerHTML = html;
+}
+function swap(i, j) { if (j < 0) return; var t = items[i]; items[i] = items[j]; items[j] = t; render(); }
+
+var list = document.getElementById('list');
+list.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) {
+    var row = e.target.closest('[data-open]');
+    if (row) { var n = items[+row.dataset.open].name; openName = openName === n ? null : n; render(); }
+    return;
+  }
+  if (b.dataset.up) swap(+b.dataset.up, neighbour(+b.dataset.up, -1));
+  else if (b.dataset.down) swap(+b.dataset.down, neighbour(+b.dataset.down, 1));
+  else if (b.dataset.gup || b.dataset.gdown) {
+    var gi = +(b.dataset.gup || b.dataset.gdown), gj = b.dataset.gup ? gi - 1 : gi + 1;
+    var t = GROUPS[gi]; GROUPS[gi] = GROUPS[gj]; GROUPS[gj] = t; render();
+  } else if (b.dataset.gdel) {
+    var gone = GROUPS[+b.dataset.gdel];
+    if (!confirm('Remove "' + gone + '"? Its devices move to "' + OTHER + '".')) return;
+    GROUPS.splice(+b.dataset.gdel, 1);
+    items.forEach(function (d) { if (d.home === gone) d.home = ''; });
+    render();
+  } else if (b.id === 'addGroup') {
+    if (addGroup(document.getElementById('newGroup').value)) render();
+  } else if (b.id === 'importRooms') {
+    if (!confirm('Create a folder for each Google Home room and move every device into its room?')) return;
+    items.forEach(function (d) { if (d.room) addGroup(d.room); });
+    items.forEach(function (d) { if (GROUPS.indexOf(d.room) !== -1) d.home = d.room; });
+    render();
+  }
+});
+list.addEventListener('keydown', function (e) {
+  if (e.target.id === 'newGroup' && e.key === 'Enter' && addGroup(e.target.value)) render();
+});
+list.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.id === 'allRows') { STATE.allRows = t.value; render(); }
+  else if (t.dataset.room) { items[+t.dataset.room].home = t.value; render(); }
+  else if (t.dataset.vis) { items[+t.dataset.vis].hidden = !t.checked; render(); }
+  else if (t.dataset.all) { items[+t.dataset.all].inAll = t.checked; render(); }
+});
+
+function returnTo() {
+  var m = location.search.match(/return_to=([^&]+)/);
+  return m ? decodeURIComponent(m[1]) : 'pebblejs://close#';
+}
+document.getElementById('save').addEventListener('click', function () {
+  var result = { groups: GROUPS, allRows: STATE.allRows, order: [], assign: {}, hidden: [], allExclude: [] };
+  items.forEach(function (d) {
+    result.order.push(d.name);
+    if (d.home) result.assign[d.name] = d.home;
+    if (d.hidden) result.hidden.push(d.name);
+    if (d.sw && !d.inAll) result.allExclude.push(d.name);
+  });
+  location.href = returnTo() + encodeURIComponent(JSON.stringify(result));
+});
+document.getElementById('cancel').addEventListener('click', function () { location.href = returnTo(); });
+render();
+</script>
+</body>
+</html>
