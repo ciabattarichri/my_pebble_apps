@@ -8,6 +8,8 @@ Instant Voice Dictation: Speak to your Pebble to transcribe reminders into text 
 
 One-Click Quick Launch: Assign the app to a Quick Launch. It will open straight to dictation, save your note, and close automatically. Zero extra clicks.
 
+Quick Reminders in Any Language: Turn on "Add to timeline after recording" in the app settings on your phone. With Quick Launch you dictate the note, then pick the day and time with the buttons. No English voice commands needed.
+
 Timeline Pins: Send any note to your timeline for today, tomorrow or the day after, either as an all-day pin or at a specific time with a reminder.
 
 Edit from Your Phone: Open the app settings in the Pebble app to read, edit, add or delete your notes with a full keyboard. Changes are sent straight to your watch.
@@ -29,6 +31,12 @@ Options: With a note open, tap or press SELECT to open the menu:
 - Delete: removes the note (and its timeline pin).
 
 Phone: In the Pebble app, open Simple Notes settings to manage your notes, then tap "Save to watch".
+
+
+What's New in v3.1
+
+- NEW: "Add to timeline after recording" for Quick Launch. After dictating a note, choose the day and time for its timeline pin; the app then closes by itself. Press Back to just save the note. Off by default: turn it on in the app settings on your phone.
+- FIXED: With 10 notes already saved, Quick Launch let you dictate a note and then lost it. Now the watch vibrates twice and shows your notes, so you can delete one.
 
 
 What's New in v3.0

@@ -5,6 +5,7 @@
 
 #define STORAGE_KEY_NUM_NOTES 100
 #define STORAGE_KEY_NOTES_BASE 101
+#define STORAGE_KEY_QUICK_PIN 120
 
 // Payload note: "timestamp\x1ftesto\x1e..." (10 cifre + separatori + testo)
 #define NOTES_PAYLOAD_LEN (MAX_NOTES * (NOTE_TEXT_LEN + 14))
@@ -156,6 +157,19 @@ static struct {
     bool all_day;
 } s_pin_req;
 
+// Quick Launch: dopo la dettatura chiede quando mettere la nota in timeline
+// (impostazione scelta dal telefono).
+static bool s_quick_pin = false;
+
+typedef enum {
+    QUICK_OFF,       // flusso normale
+    QUICK_CHOOSING,  // menu giorno / orario aperti
+    QUICK_SENDING    // pin inviato, in attesa dell'esito
+} QuickState;
+
+static QuickState s_quick_state = QUICK_OFF;
+static bool s_quick_launch = false;  // dettatura avviata da Quick Launch
+
 static time_t s_unpin_queue[MAX_NOTES];
 static int s_unpin_count = 0;
 
@@ -189,6 +203,24 @@ static void save_notes(void) {
             Note empty_note = { .text = "", .timestamp = 0 };
             persist_write_data(STORAGE_KEY_NOTES_BASE + i, &empty_note, sizeof(Note));
         }
+    }
+}
+
+
+static void load_settings(void) {
+    s_quick_pin = persist_read_bool(STORAGE_KEY_QUICK_PIN);
+}
+
+
+static void apply_settings(DictionaryIterator *iter) {
+    Tuple *t = dict_find(iter, MESSAGE_KEY_QuickPin);
+    if (!t) {
+        return;
+    }
+    bool value = t->value->int32 == 1;
+    if (value != s_quick_pin) {
+        s_quick_pin = value;
+        persist_write_bool(STORAGE_KEY_QUICK_PIN, value);
     }
 }
 
@@ -298,6 +330,7 @@ static void apply_notes_payload(const char *payload) {
     save_notes();
 
     // Le note sono cambiate: torna alla lista.
+    s_quick_state = QUICK_OFF;
     while (window_stack_get_top_window() != s_main_window &&
            window_stack_contains_window(s_main_window)) {
         window_stack_pop(false);
@@ -336,11 +369,24 @@ static void show_status(const char *text, bool temporary) {
 }
 
 
+static void quick_close_cb(void *data) {
+    window_stack_pop_all(true);
+}
+
+
 static void pin_finished(bool ok) {
+    bool quick = s_quick_state == QUICK_SENDING;
+    s_quick_state = QUICK_OFF;
+
     if (ok) {
         vibes_short_pulse();
         show_status("Added to timeline", true);
+        if (quick) {
+            // Lascia leggere l'esito, poi chiude l'app.
+            app_timer_register(1200, quick_close_cb, NULL);
+        }
     } else {
+        // Anche da Quick Launch l'app resta aperta sulla nota, per riprovare.
         vibes_double_pulse();
         show_status("Timeline failed", true);
     }
@@ -475,6 +521,8 @@ static void inbox_received_handler(DictionaryIterator *iter, void *context) {
         return;
     }
 
+    apply_settings(iter);
+
     switch (cmd_t->value->int32) {
 
         case CMD_REQUEST_NOTES:
@@ -504,20 +552,21 @@ static void inbox_received_handler(DictionaryIterator *iter, void *context) {
 // LOGICA NOTE
 // ============================================================
 
-static void add_note(const char *text) {
+// Restituisce l'indice della nota, o -1 se non e' stata salvata.
+static int add_note(const char *text) {
 
     if (s_num_notes >= MAX_NOTES) {
-        return;
+        return -1;
     }
 
     if (text == NULL || strlen(text) == 0) {
-        return;
+        return -1;
     }
 
     // Evita duplicati consecutivi.
     if (s_num_notes > 0 &&
         strcmp(s_notes[s_num_notes - 1].text, text) == 0) {
-        return;
+        return s_num_notes - 1;
     }
 
     strncpy(s_notes[s_num_notes].text, text, NOTE_TEXT_LEN - 1);
@@ -532,6 +581,8 @@ static void add_note(const char *text) {
     if (s_menu_layer) {
         menu_layer_reload_data(s_menu_layer);
     }
+
+    return s_num_notes - 1;
 }
 
 
@@ -655,7 +706,9 @@ typedef void (*ChoiceCallback)(int index);
 
 typedef struct {
     MenuLayer *menu;
+    TextLayer *hint_layer;
     const char *title;
+    const char *hint;      // striscia fissa in basso (NULL = nessuna)
     int count;
     const char **labels;
     const char **sublabels;
@@ -771,7 +824,28 @@ static void choice_window_load(Window *window) {
     ChoiceMenu *cm = window_get_user_data(window);
     Layer *root = window_get_root_layer(window);
 
-    cm->menu = menu_layer_create(layer_get_bounds(root));
+    GRect bounds = layer_get_bounds(root);
+
+    if (cm->hint) {
+        // Sui rotondi la striscia e' piu' alta: il testo resta dove
+        // lo schermo e' abbastanza largo.
+        int size = s_style->menu_header;
+        if (bounds.size.w < 200 && size > 18) {
+            size = 18;
+        }
+        int h = size + PBL_IF_ROUND_ELSE(22, 8);
+        bounds.size.h -= h;
+
+        cm->hint_layer = text_layer_create(GRect(0, bounds.size.h, bounds.size.w, h));
+        text_layer_set_background_color(cm->hint_layer, GColorBlack);
+        text_layer_set_text_color(cm->hint_layer, GColorWhite);
+        text_layer_set_text_alignment(cm->hint_layer, GTextAlignmentCenter);
+        text_layer_set_font(cm->hint_layer, gothic(size, false));
+        text_layer_set_text(cm->hint_layer, cm->hint);
+        layer_add_child(root, text_layer_get_layer(cm->hint_layer));
+    }
+
+    cm->menu = menu_layer_create(bounds);
 
     menu_layer_set_normal_colors(cm->menu, GColorWhite, GColorBlack);
     menu_layer_set_highlight_colors(cm->menu, COLOR_ACCENT, COLOR_ACCENT_TEXT);
@@ -793,6 +867,9 @@ static void choice_window_load(Window *window) {
 static void choice_window_unload(Window *window) {
     ChoiceMenu *cm = window_get_user_data(window);
     menu_layer_destroy(cm->menu);
+    if (cm->hint_layer) {
+        text_layer_destroy(cm->hint_layer);
+    }
     free(cm);
     window_destroy(window);
 }
@@ -803,6 +880,7 @@ static void choice_menu_push(
     int count,
     const char **labels,
     const char **sublabels,
+    const char *hint,
     ChoiceCallback callback
 ) {
     ChoiceMenu *cm = malloc(sizeof(ChoiceMenu));
@@ -812,6 +890,7 @@ static void choice_menu_push(
 
     *cm = (ChoiceMenu) {
         .title = title,
+        .hint = hint,
         .count = count,
         .labels = labels,
         .sublabels = sublabels,
@@ -842,6 +921,9 @@ static void pop_to_detail(void) {
 // ============================================================
 
 static void send_pin_request(bool all_day) {
+    if (s_quick_state == QUICK_CHOOSING) {
+        s_quick_state = QUICK_SENDING;
+    }
     pop_to_detail();
 
     if (s_current_index < 0 || s_current_index >= s_num_notes) {
@@ -1043,17 +1125,17 @@ static const char *s_day_sublabels[] = { s_day_sub_buf[0], s_day_sub_buf[1], s_d
 
 static void day_menu_callback(int index) {
     s_pin_day = index;
-    choice_menu_push("Time", 2, s_when_labels, NULL, when_menu_callback);
+    choice_menu_push("Time", 2, s_when_labels, NULL, NULL, when_menu_callback);
 }
 
 
-static void open_day_menu(void) {
+static void open_day_menu(const char *hint) {
     time_t now = time(NULL);
     for (int i = 0; i < 3; i++) {
         time_t day = now + i * SECONDS_PER_DAY;
         strftime(s_day_sub_buf[i], sizeof(s_day_sub_buf[i]), "%a %d %b", localtime(&day));
     }
-    choice_menu_push("Add to timeline", 3, s_day_labels, s_day_sublabels, day_menu_callback);
+    choice_menu_push("Add to timeline", 3, s_day_labels, s_day_sublabels, hint, day_menu_callback);
 }
 
 
@@ -1065,7 +1147,7 @@ static const char *s_action_labels[] = { "Timeline...", "Delete" };
 
 static void action_menu_callback(int index) {
     if (index == 0) {
-        open_day_menu();
+        open_day_menu(NULL);
         return;
     }
 
@@ -1087,7 +1169,7 @@ static void open_action_menu(void) {
     if (s_current_index < 0 || s_current_index >= s_num_notes) {
         return;
     }
-    choice_menu_push("Note", 2, s_action_labels, NULL, action_menu_callback);
+    choice_menu_push("Note", 2, s_action_labels, NULL, NULL, action_menu_callback);
 }
 
 
@@ -1236,6 +1318,16 @@ static void detail_swipe_handler(const Recognizer *recognizer, RecognizerEvent e
 // SCHERMATA DETTAGLIO
 // ============================================================
 
+// Da Quick Launch: se si torna al dettaglio senza aver scelto un giorno
+// (tasto Indietro nel menu) la nota resta salvata e l'app si chiude.
+static void detail_window_appear(Window *window) {
+    if (s_quick_state == QUICK_CHOOSING) {
+        s_quick_state = QUICK_OFF;
+        app_timer_register(0, quick_close_cb, NULL);
+    }
+}
+
+
 static void detail_window_load(Window *window) {
     Layer *window_layer = window_get_root_layer(window);
     GRect bounds = layer_get_bounds(window_layer);
@@ -1354,22 +1446,41 @@ static void start_dictation(void) {
 }
 
 
+// Quick Launch con timeline: apre la nota appena dettata e subito
+// il menu del giorno, lo stesso di "Timeline..." nelle opzioni.
+static void quick_pin_start(void *data) {
+    s_current_index = (int)(intptr_t)data;
+    window_stack_push(s_detail_window, false);
+    open_day_menu("Back: just save");
+    if (window_stack_get_top_window() != s_detail_window) {
+        s_quick_state = QUICK_CHOOSING;
+    }
+}
+
+
 static void dictation_callback(
     DictationSession *session,
     DictationSessionStatus status,
     char *transcription,
     void *context
 ) {
+    int index = -1;
     if (status == DictationSessionStatusSuccess) {
-        add_note(transcription);
+        index = add_note(transcription);
     }
 
     dictation_session_destroy(session);
     s_dictation_session = NULL;
 
     // Se siamo arrivati qui tramite Quick Launch,
-    // chiudiamo l'app dopo la dettatura.
-    if (launch_reason() == APP_LAUNCH_QUICK_LAUNCH) {
+    // chiudiamo l'app dopo la dettatura (o dopo la scelta per la timeline).
+    // Vale solo per la prima nota: se l'app resta aperta si usa normalmente.
+    if (s_quick_launch) {
+        s_quick_launch = false;
+        if (s_quick_pin && index >= 0) {
+            app_timer_register(0, quick_pin_start, (void *)(intptr_t)index);
+            return;
+        }
         window_stack_pop_all(true);
     }
 }
@@ -1401,6 +1512,7 @@ static void select_click(MenuLayer *menu_layer, MenuIndex *idx, void *context) {
 static void init(void) {
 
     load_notes();
+    load_settings();
 
     // Rispetta Settings > Display > Text Size.
     PreferredContentSize content_size = preferred_content_size();
@@ -1439,6 +1551,7 @@ static void init(void) {
     s_detail_window = window_create();
     window_set_window_handlers(s_detail_window, (WindowHandlers) {
         .load = detail_window_load,
+        .appear = detail_window_appear,
         .unload = detail_window_unload
     });
     window_set_click_config_provider(s_detail_window, detail_click_config_provider);
@@ -1447,7 +1560,14 @@ static void init(void) {
 
     // QUICK LAUNCH
     if (launch_reason() == APP_LAUNCH_QUICK_LAUNCH) {
-        start_dictation();
+        if (s_num_notes >= MAX_NOTES) {
+            // Lista piena: avvisa e mostra le note invece di far dettare
+            // una nota che non potrebbe essere salvata.
+            vibes_double_pulse();
+        } else {
+            s_quick_launch = true;
+            start_dictation();
+        }
     }
 }
 

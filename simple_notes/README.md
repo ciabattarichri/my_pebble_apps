@@ -10,6 +10,9 @@ Fast, minimalist voice notes for Pebble, with timeline pins and editing from the
 
 - **Voice dictation:** press SELECT on *New Note* and speak.
 - **Quick Launch:** opens straight to dictation, saves the note and closes by itself.
+- **Quick Launch to timeline** (optional, off by default): after dictation, choose the day and time
+  for the timeline pin, or press Back to just save the note. Turn it on in the app settings on the phone. It works in any language the
+  dictation supports, because the date is picked by hand.
 - **Timeline pins:** send a note to today, tomorrow or the day after, all day or at a set time with
   a reminder.
 - **Phone editing:** read, edit, add and delete notes from the app settings in the Pebble app.
@@ -18,7 +21,8 @@ Fast, minimalist voice notes for Pebble, with timeline pins and editing from the
 It keeps up to 10 notes of 127 bytes each (accented letters and emoji take more than one byte).
 
 Platforms: aplite, basalt, chalk, diorite, emery, flint, gabbro. Dictation needs a watch with a
-microphone. Timeline pins are sent through the Rebble timeline service (`timeline-api.rebble.io`).
+microphone. Timeline pins are created by the Pebble app on the phone; with older Pebble apps they go
+through the Rebble timeline service (`timeline-api.rebble.io`).
 
 ## Code
 

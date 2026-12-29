@@ -5,6 +5,7 @@
 // - Tiene una copia delle note sul telefono (localStorage)
 // - Apre la pagina impostazioni (consulta / modifica / aggiungi)
 // - Crea / rimuove i pin nella timeline
+// - Invia all'orologio l'impostazione "timeline dopo Quick Launch"
 //
 
 var buildConfigPage = require('./config_page');
@@ -14,6 +15,7 @@ var MAX_NOTE_BYTES = 127;       // NOTE_TEXT_LEN - 1 lato C
 var NOTE_SEP = '\x1e';
 var FIELD_SEP = '\x1f';
 var STORAGE_KEY = 'snotes-notes';
+var QUICK_PIN_KEY = 'snotes-quick-pin';
 
 // Devono coincidere con l'enum in src/c/main.c
 var CMD = {
@@ -72,6 +74,21 @@ function loadCache() {
 
 function saveCache(notes) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+}
+
+// true / false, oppure null se l'utente non ha mai salvato le impostazioni.
+function loadQuickPin() {
+    var v = localStorage.getItem(QUICK_PIN_KEY);
+    return v === '1' ? true : v === '0' ? false : null;
+}
+
+// Aggiunge l'impostazione al messaggio, se e' stata scelta.
+function withSettings(dict) {
+    var quickPin = loadQuickPin();
+    if (quickPin !== null) {
+        dict.QuickPin = quickPin ? 1 : 0;
+    }
+    return dict;
 }
 
 function parsePayload(payload) {
@@ -248,7 +265,7 @@ function deletePin(noteTime) {
 var notesWaiters = [];
 
 Pebble.addEventListener('ready', function () {
-    send({ Cmd: CMD.REQUEST_NOTES });
+    send(withSettings({ Cmd: CMD.REQUEST_NOTES }));
 });
 
 Pebble.addEventListener('appmessage', function (e) {
@@ -287,7 +304,8 @@ Pebble.addEventListener('showConfiguration', function () {
         opened = true;
         var html = buildConfigPage(loadCache(), {
             maxNotes: MAX_NOTES,
-            maxBytes: MAX_NOTE_BYTES
+            maxBytes: MAX_NOTE_BYTES,
+            quickPin: loadQuickPin() === true
         });
         Pebble.openURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
     }
@@ -316,12 +334,14 @@ Pebble.addEventListener('webviewclosed', function (e) {
             return;
         }
     }
-    if (!Array.isArray(incoming)) {
+    if (!incoming || !Array.isArray(incoming.notes)) {
         return;
     }
 
+    localStorage.setItem(QUICK_PIN_KEY, incoming.quickPin ? '1' : '0');
+
     var now = Math.floor(Date.now() / 1000);
-    var notes = incoming
+    var notes = incoming.notes
         .map(function (n, i) {
             return {
                 time: parseInt(n.time, 10) || (now + i),
@@ -341,5 +361,5 @@ Pebble.addEventListener('webviewclosed', function (e) {
     });
 
     saveCache(notes);
-    send({ Cmd: CMD.SET_NOTES, Notes: buildPayload(notes) }, 5);
+    send(withSettings({ Cmd: CMD.SET_NOTES, Notes: buildPayload(notes) }), 5);
 });

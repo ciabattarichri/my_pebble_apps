@@ -13,7 +13,8 @@ module.exports = function buildConfigPage(notes, opts) {
     var data = JSON.stringify({
         notes: notes,
         maxNotes: opts.maxNotes,
-        maxBytes: opts.maxBytes
+        maxBytes: opts.maxBytes,
+        quickPin: opts.quickPin
     }).replace(/</g, '\\u003c');
 
     return '<!DOCTYPE html>\n' +
@@ -70,6 +71,19 @@ var CSS = [
 '.empty{padding:48px 24px;text-align:center;color:var(--dark-gray);font-size:17px;line-height:1.4}',
 '.list{padding-bottom:110px}',
 
+/* impostazioni */
+'.section{background:var(--black);color:var(--white);font-size:16px;font-weight:700;text-align:center;padding:7px 16px}',
+'.setting{display:flex;align-items:center;gap:16px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}',
+'.setting .body{flex:1;min-width:0}',
+'.setting .title{display:block;font-size:20px;font-weight:700;line-height:1.2}',
+'.setting .help{display:block;font-size:15px;line-height:1.35;color:var(--dark-gray);margin-top:4px}',
+'.setting input{position:absolute;opacity:0;width:1px;height:1px}',
+'.switch{flex:none;width:50px;height:30px;border-radius:15px;background:var(--light-gray);position:relative;transition:background .15s}',
+'.switch:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--white);transition:left .15s}',
+'.setting input:checked + .switch{background:var(--cobalt)}',
+'.setting input:checked + .switch:after{left:23px}',
+'.setting input:focus-visible + .switch{outline:2px solid var(--black);outline-offset:2px}',
+
 /* azioni in basso */
 '.actions{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--white);border-top:1px solid var(--line);',
 '  padding:12px 16px calc(12px + env(safe-area-inset-bottom));}',
@@ -106,6 +120,12 @@ var HTML = [
 '  <main class="list">',
 '    <button class="row new" id="newBtn" type="button"><span class="plus"></span><span class="label">New Note</span></button>',
 '    <div id="notes"></div>',
+'    <div class="section">Quick Launch</div>',
+'    <label class="setting">',
+'      <span class="body"><span class="title">Add to timeline after recording</span>',
+'      <span class="help">After you dictate a note with Quick Launch, choose the day and time for its timeline pin. Press Back on the watch to just save the note.</span></span>',
+'      <input type="checkbox" id="quickPin"><span class="switch"></span>',
+'    </label>',
 '  </main>',
 '</div>',
 '<div class="actions"><div class="inner">',
@@ -215,8 +235,10 @@ var SCRIPT = [
 '  if (!dirty || confirm("Discard changes?")) close("CANCELLED");',
 '});',
 '$("saveBtn").addEventListener("click", function(){',
-'  close(encodeURIComponent(JSON.stringify(notes)));',
+'  close(encodeURIComponent(JSON.stringify({notes: notes, quickPin: $("quickPin").checked})));',
 '});',
+'$("quickPin").checked = !!DATA.quickPin;',
+'$("quickPin").addEventListener("change", function(){ setDirty(true); });',
 'render();',
 '})();'
 ].join('\n');
