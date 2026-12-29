@@ -7,6 +7,8 @@ hours per project, totals, and amounts based on your hourly rates.
 
 <img src="store/screenshots/emery_1_running.png" width="200" alt="Running timer"> <img src="store/screenshots/emery_4_sessions.png" width="200" alt="Recent sessions"> <img src="store/screenshots/emery_3_edit_time.png" width="200" alt="Time picker">
 
+[Get it on the Pebble Appstore](https://apps.repebble.com/billable-hours_9635215179174a4c8b465bcd)
+
 Platforms: emery (Pebble Time 2), gabbro, basalt, chalk, diorite, flint. English and Italian.
 
 ## How it works
