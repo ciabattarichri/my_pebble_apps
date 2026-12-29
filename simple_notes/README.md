@@ -6,6 +6,8 @@ Fast, minimalist voice notes for Pebble, with timeline pins and editing from the
 
 <img src="store/screenshots/emery/1_list.png" width="200" alt="Note list"> <img src="store/screenshots/emery/2_detail.png" width="200" alt="Open note"> <img src="store/screenshots/emery/3_days.png" width="200" alt="Add to timeline">
 
+[Get it on the Pebble Appstore](https://apps.repebble.com/simple-notes_a34cb50e5ee0477abf0a4780)
+
 ## Features
 
 - **Voice dictation:** press SELECT on *New Note* and speak.
